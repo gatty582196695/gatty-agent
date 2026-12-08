@@ -4,7 +4,7 @@
   "description": "MCP Server with built-in x402 USDC micropayments for GattyAgent — WeChat (mp.weixin.qq.com), Scanned Chinese PDF OCR, Bilingual Fact-Checking & Deep Research API.",
   "type": "module",
   "bin": {
-    "gatty-agent-mcp": "./index.mjs"
+    "gatty-agent-mcp": "index.mjs"
   },
   "files": [
     "index.mjs",
@@ -26,7 +26,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/gatty582196695/gatty-agent.git"
+    "url": "git+https://github.com/gatty582196695/gatty-agent.git"
   },
   "homepage": "https://api.gattycheng.cloud",
   "license": "MIT",
