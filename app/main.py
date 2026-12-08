@@ -374,6 +374,7 @@ def get_samples() -> dict[str, Any]:
 
 
 @app.get("/.well-known/x402.json", tags=["Discovery (Free)"])
+@app.get("/.well-known/x402", include_in_schema=False)
 def well_known_x402() -> dict[str, Any]:
     base = settings.public_base_url
     return {

@@ -1,0 +1,31 @@
+# Smithery configuration file: https://smithery.ai/docs/config#smitheryyaml
+build:
+  dockerfile: Dockerfile
+  dockerBuildPath: .
+
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    required: []
+    properties:
+      evmPrivateKey:
+        type: string
+        title: EVM Private Key (Dedicated Base Wallet)
+        description: Optional for free preview tool; required for auto-paying $0.03-$0.50 USDC via x402 on Base Mainnet. Use a dedicated low-balance wallet.
+      gattyApiUrl:
+        type: string
+        title: GattyAgent API URL
+        default: "https://api.gattycheng.cloud"
+        description: Base URL of the GattyAgent x402 API.
+  commandFunction: |-
+    (config) => ({
+      command: 'node',
+      args: ['index.mjs'],
+      env: {
+        GATTY_API_URL: config.gattyApiUrl || 'https://api.gattycheng.cloud',
+        ...(config.evmPrivateKey ? { EVM_PRIVATE_KEY: config.evmPrivateKey } : {})
+      }
+    })
+  exampleConfig:
+    gattyApiUrl: "https://api.gattycheng.cloud"
