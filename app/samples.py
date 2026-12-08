@@ -1,0 +1,112 @@
+from __future__ import annotations
+
+SAMPLES = {
+    "description": "Free real-schema preview payloads for all 3 GattyAgent x402 endpoints so AI agents and developers can inspect exact output contracts before paying.",
+    "endpoints": {
+        "POST /v1/extract": {
+            "price_usd": "$0.03",
+            "sample_request": {
+                "url": "https://mp.weixin.qq.com/s/example-hkma-circular",
+                "lang": "en",
+                "include_markdown": True,
+            },
+            "sample_response": {
+                "url": "https://mp.weixin.qq.com/s/example-hkma-circular",
+                "source_type": "wechat",
+                "extraction_method": "direct_wechat",
+                "title": "HKMA Updates AML Transaction Monitoring Guidance for Authorized Institutions",
+                "publisher": "HK Financial Regulatory Brief (WeChat)",
+                "published_at": "2026-11-06",
+                "category": "regulatory",
+                "summary": "The Hong Kong Monetary Authority expanded thematic AML reviews across 12 authorized institutions and tightened Suspicious Transaction Report (STR) filing timelines from 7 to 5 business days.",
+                "key_facts": [
+                    "Thematic AML inspection scope expanded to 12 licensed banks in Hong Kong.",
+                    "Transaction monitoring models require quarterly back-testing and audit retention.",
+                    "STR submission window tightened from 7 business days to 5 business days.",
+                ],
+                "entities": ["HKMA", "Hong Kong Association of Banks"],
+                "implications": "Licensed institutions face immediate compliance system upgrades and tighter reporting SLAs.",
+                "char_count": 3840,
+                "elapsed_seconds": 4.2,
+                "clean_text": "# HKMA Updates AML Transaction Monitoring Guidance...",
+            },
+        },
+        "POST /v1/factcheck": {
+            "price_usd": "$0.10",
+            "sample_request": {
+                "claim": "Hong Kong SFC granted new licensed stablecoin issuer approvals in Q4 2026",
+                "lang": "en",
+                "time_range": "month",
+            },
+            "sample_response": {
+                "claim": "Hong Kong SFC granted new licensed stablecoin issuer approvals in Q4 2026",
+                "verdict": "conflicting",
+                "confidence": 0.86,
+                "summary": "Fiat-referenced stablecoin issuer licensing in Hong Kong is regulated by the HKMA (not the SFC), while the SFC oversees virtual asset trading platforms (VATPs).",
+                "supporting_evidence": [
+                    {
+                        "fact": "Hong Kong progressed its fiat-referenced stablecoin issuer sandbox and licensing framework in 2026.",
+                        "date": "2026-10-29",
+                        "source_index": 1,
+                    }
+                ],
+                "conflicting_evidence": [
+                    {
+                        "fact": "The licensing authority for stablecoin issuers is the HKMA under the Stablecoins Ordinance, whereas SFC licenses VATPs.",
+                        "date": "2026-10-29",
+                        "source_index": 2,
+                    }
+                ],
+                "timeline": [
+                    {
+                        "date": "2026-10-29",
+                        "event": "HKMA published updated reserve attestation rules for stablecoin issuers.",
+                        "source_index": 1,
+                    }
+                ],
+                "sources": [
+                    {
+                        "index": 1,
+                        "title": "HKMA Stablecoin Reserve Transparency Circular",
+                        "url": "https://www.hkma.gov.hk/eng/news-and-media/",
+                        "domain": "hkma.gov.hk",
+                        "published_date": "2026-10-29",
+                        "full_text_read": True,
+                    }
+                ],
+            },
+        },
+        "POST /v1/research/deep": {
+            "price_usd": "$0.50",
+            "sample_request": {
+                "topic": "Hong Kong Stablecoin Licensing & Institutional Adoption Landscape 2026",
+                "focus": "Licensed applicants, HKMA reserve rules, and cross-border bank pilots",
+                "lang": "en",
+            },
+            "sample_submit_response_202": {
+                "job_id": "job_a1b2c3d4e5f67890",
+                "read_token": "example-secret-read-token",
+                "status": "queued",
+                "poll_url": "https://api.gattycheng.cloud/v1/jobs/job_a1b2c3d4e5f67890?token=example-secret-read-token",
+                "estimated_seconds": "45-180",
+            },
+            "sample_completed_job_result": {
+                "title": "Hong Kong Stablecoin Licensing & Institutional Adoption Dossier (2026)",
+                "executive_summary": "Institutional synthesis covering 10+ primary regulatory circulars, Chinese/HK financial press, and bank pilot disclosures...",
+                "key_findings": [
+                    {
+                        "headline": "Reserve Attestation Rules Tightened",
+                        "detail": "Monthly reserve reports require independent third-party countersignature and full high-quality liquid asset backing.",
+                        "source_indices": [1, 3],
+                    }
+                ],
+                "chronological_timeline": [],
+                "quantitative_data_points": [],
+                "stakeholder_positions": [],
+                "contradictions_and_gaps": [],
+                "actionable_implications": [],
+                "sources": [],
+            },
+        },
+    },
+}

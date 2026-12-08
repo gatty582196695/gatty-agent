@@ -1,0 +1,169 @@
+#!/usr/bin/env node
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { x402Client, wrapFetchWithPayment } from "@x402/fetch";
+import { registerExactEvmScheme } from "@x402/evm/exact/client";
+import { privateKeyToAccount } from "viem/accounts";
+import { z } from "zod";
+
+const API_BASE = (
+  process.env.GATTY_API_URL || "https://api.gattycheng.cloud"
+).replace(/\/+$/, "");
+
+function buildPaidFetch() {
+  const rawKey = (process.env.EVM_PRIVATE_KEY || "").trim();
+  if (!rawKey) {
+    return null;
+  }
+  const normalized = rawKey.startsWith("0x") ? rawKey : `0x${rawKey}`;
+  const signer = privateKeyToAccount(normalized);
+  const client = new x402Client();
+  registerExactEvmScheme(client, { signer });
+  return wrapFetchWithPayment(fetch, client);
+}
+
+const paidFetch = buildPaidFetch();
+
+function requirePaidFetch() {
+  if (!paidFetch) {
+    throw new Error(
+      "EVM_PRIVATE_KEY is required to auto-pay x402 USDC endpoints. Set EVM_PRIVATE_KEY to a dedicated low-balance Base wallet."
+    );
+  }
+  return paidFetch;
+}
+
+const server = new McpServer({
+  name: "gatty-agent-mcp",
+  version: "1.0.0",
+});
+
+server.tool(
+  "gatty_preview_samples",
+  "FREE tool. Check GattyAgent live x402 health, network, pricing, and sample JSON outputs before making any paid USDC call.",
+  {},
+  async () => {
+    const [healthRes, samplesRes] = await Promise.all([
+      fetch(`${API_BASE}/v1/health`),
+      fetch(`${API_BASE}/v1/samples`),
+    ]);
+    const health = await healthRes.json();
+    const samples = await samplesRes.json();
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify({ health, samples }, null, 2),
+        },
+      ],
+    };
+  }
+);
+
+server.tool(
+  "gatty_extract_article",
+  "PAID ($0.03 USDC via x402). Extract clean text & structured intelligence JSON from WeChat Official Account articles (mp.weixin.qq.com), scanned or text Chinese/HK PDFs (vision OCR fallback), and mainland/HK news sites where generic scrapers fail.",
+  {
+    url: z.string().url().describe("Public URL (mp.weixin.qq.com article, PDF link, or web page)"),
+    lang: z.enum(["en", "zh", "bilingual"]).default("en").describe("Output language"),
+    include_markdown: z.boolean().default(true).describe("Include cleaned full text"),
+  },
+  async ({ url, lang, include_markdown }) => {
+    const fn = requirePaidFetch();
+    const res = await fn(`${API_BASE}/v1/extract`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, lang, include_markdown }),
+    });
+    const body = await res.json();
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}: ${JSON.stringify(body)}`);
+    }
+    return {
+      content: [{ type: "text", text: JSON.stringify(body, null, 2) }],
+    };
+  }
+);
+
+server.tool(
+  "gatty_factcheck",
+  "PAID ($0.10 USDC via x402). Verify claims, HKMA/SFC/HKEX/CSRC/PBOC regulatory news, or breaking Greater China / global events across live bilingual EN/ZH sources. Returns strict verified/conflicting/unverifiable verdict, confidence score, timeline, and source URLs.",
+  {
+    claim: z.string().min(6).describe("Claim or headline to verify"),
+    context: z.string().default("").describe("Optional entity/context hint"),
+    lang: z.enum(["en", "zh", "bilingual"]).default("en").describe("Output language"),
+    time_range: z.enum(["", "day", "week", "month", "year"]).default("").describe("Optional recency window"),
+  },
+  async ({ claim, context, lang, time_range }) => {
+    const fn = requirePaidFetch();
+    const res = await fn(`${API_BASE}/v1/factcheck`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ claim, context, lang, time_range }),
+    });
+    const body = await res.json();
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}: ${JSON.stringify(body)}`);
+    }
+    return {
+      content: [{ type: "text", text: JSON.stringify(body, null, 2) }],
+    };
+  }
+);
+
+server.tool(
+  "gatty_deep_research",
+  "PAID ($0.50 USDC via x402). Run an autonomous 4-6 angle bilingual institutional deep research dossier across English and Chinese sources (WeChat, PDFs, regulatory filings, news). Automatically polls the async job until complete (45-180s).",
+  {
+    topic: z.string().min(6).describe("Research topic"),
+    focus: z.string().default("").describe("Optional sub-questions or focus angles"),
+    lang: z.enum(["en", "zh", "bilingual"]).default("en").describe("Output language"),
+  },
+  async ({ topic, focus, lang }) => {
+    const fn = requirePaidFetch();
+    const submitRes = await fn(`${API_BASE}/v1/research/deep`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ topic, focus, lang }),
+    });
+    const submitBody = await submitRes.json();
+    if (!submitRes.ok) {
+      throw new Error(`HTTP ${submitRes.status}: ${JSON.stringify(submitBody)}`);
+    }
+
+    const pollUrl = `${API_BASE}${submitBody.poll_path}`;
+    const deadline = Date.now() + 240_000;
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 5000));
+      const pollRes = await fetch(pollUrl);
+      const job = await pollRes.json();
+      if (job.status === "completed") {
+        return {
+          content: [{ type: "text", text: JSON.stringify(job, null, 2) }],
+        };
+      }
+      if (job.status === "failed") {
+        throw new Error(`Deep research job failed: ${job.error || "unknown"}`);
+      }
+    }
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            {
+              status: "still_running",
+              poll_url: submitBody.poll_url,
+              note: "Job is still finalizing. Poll poll_url directly (free).",
+            },
+            null,
+            2
+          ),
+        },
+      ],
+    };
+  }
+);
+
+const transport = new StdioServerTransport();
+await server.connect(transport);

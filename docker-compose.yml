@@ -1,0 +1,16 @@
+services:
+  gatty-agent-api:
+    build: .
+    container_name: gatty-agent-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8910:8910"
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8910/v1/health', timeout=4)"]
+      interval: 30s
+      timeout: 6s
+      retries: 3

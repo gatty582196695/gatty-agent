@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GattyAgent — WeChat, Chinese PDF &amp; Greater China Intelligence x402 API</title>
+  <meta name="description" content="Pay-per-call x402 intelligence API for autonomous AI agents: extract WeChat Official Account articles (mp.weixin.qq.com), OCR scanned Chinese/HK regulatory PDFs, and run bilingual EN/ZH multi-source fact-checking & deep research. Paid in Base USDC." />
+  <style>
+    :root {
+      --bg: #080c14;
+      --card: #0f1624;
+      --elev: #151f33;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-hi: rgba(56, 189, 248, 0.45);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, pre { font-family: var(--mono); }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+    /* Nav */
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(8, 12, 20, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; color: var(--text); }
+    .badge {
+      font-family: var(--mono); font-size: 11px; font-weight: 700;
+      padding: 3px 9px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12); color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .badge-live {
+      background: rgba(34, 197, 94, 0.12); color: #86efac;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+    .badge-test {
+      background: rgba(245, 158, 11, 0.12); color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+    /* Hero */
+    .hero { padding: 48px 0 32px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    h1 {
+      font-size: clamp(28px, 4vw, 42px); font-weight: 800; letter-spacing: -0.025em;
+      line-height: 1.18; margin-bottom: 14px;
+    }
+    h1 span { color: var(--cyan); }
+    .lead { color: var(--muted); font-size: 16px; max-width: 780px; margin-bottom: 24px; }
+    .discovery-bar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 16px; font-size: 13px;
+    }
+    .discovery-bar code { color: #e2e8f0; font-size: 12.5px; }
+    .sep { color: #334155; }
+
+    /* Grids & Cards */
+    section { margin-bottom: 40px; }
+    h2 { font-size: 20px; font-weight: 700; margin-bottom: 14px; letter-spacing: -0.01em; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .method {
+      font-family: var(--mono); font-size: 11px; font-weight: 800;
+      padding: 3px 8px; border-radius: 6px;
+      background: rgba(56, 189, 248, 0.16); color: var(--cyan);
+    }
+    .price {
+      font-family: var(--mono); font-size: 15px; font-weight: 800; color: #86efac;
+    }
+    .endpoint-path { font-family: var(--mono); font-size: 15px; font-weight: 700; color: #fff; }
+    .card p { font-size: 13.5px; color: var(--muted); }
+    .meta-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+    .meta-tag {
+      font-family: var(--mono); font-size: 11px; color: #cbd5e1;
+      background: var(--elev); border: 1px solid var(--border);
+      padding: 2px 8px; border-radius: 999px;
+    }
+
+    /* Code blocks */
+    .code-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .code-card {
+      background: #060910; border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
+    }
+    .code-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px; background: var(--card); border-bottom: 1px solid var(--border);
+      font-size: 12.5px; color: var(--muted);
+    }
+    pre {
+      padding: 14px 16px; overflow-x: auto; font-size: 12.5px; line-height: 1.55; color: #e2e8f0;
+    }
+    .btn {
+      background: var(--elev); border: 1px solid var(--border); color: var(--text);
+      font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 8px; cursor: pointer;
+    }
+    .btn:hover { border-color: var(--border-hi); color: var(--cyan); }
+    .btn.active { background: rgba(56, 189, 248, 0.18); border-color: var(--cyan); color: var(--cyan); }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .sample-box {
+      background: #060910; border: 1px solid var(--border); border-radius: 14px;
+      max-height: 420px; overflow: auto;
+    }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 24px 0 40px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+      font-size: 12.5px; color: var(--muted);
+    }
+
+    @media (max-width: 900px) {
+      .grid-3, .code-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <div class="brand">
+        <span>GattyAgent</span>
+        <span class="badge">x402 v2</span>
+        <span class="badge badge-test" id="netBadge">Loading...</span>
+      </div>
+      <div class="nav-links">
+        <a href="#endpoints">Endpoints</a>
+        <a href="#quickstart">Quickstart &amp; MCP</a>
+        <a href="#samples">Free Samples</a>
+        <a href="/docs">Swagger UI</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="/.well-known/x402.json">x402.json</a>
+        <a href="https://github.com/gatty582196695" target="_blank" rel="noopener">GitHub ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="pill-row">
+        <span class="badge badge-live">Bazaar Discovery Ready</span>
+        <span class="badge">No API Keys · Pay-Per-Call USDC</span>
+        <span class="badge">WeChat + Vision-OCR PDF + Bilingual EN/ZH</span>
+      </div>
+      <h1>The Intelligence API for <span>WeChat, Chinese PDFs &amp; Greater China</span> — Paid via x402</h1>
+      <p class="lead">
+        Global AI agents routinely fail on <code>mp.weixin.qq.com</code> articles, scanned HKMA/SFC/CSRC/HKEX PDFs, and primary Chinese-language disclosures. GattyAgent solves those exact blind spots with deterministic JSON schemas, live bilingual fact-checking, and zero-signup USDC micropayments.
+      </p>
+      <div class="discovery-bar">
+        <span><strong>Network:</strong> <code id="liveNetwork">--</code></span>
+        <span class="sep">|</span>
+        <span><strong>Asset:</strong> <code>USDC</code></span>
+        <span class="sep">|</span>
+        <span><strong>PayTo:</strong> <code id="livePayTo">--</code></span>
+        <span class="sep">|</span>
+        <a href="/.well-known/x402.json">/.well-known/x402.json</a>
+        <span class="sep">·</span>
+        <a href="/llms.txt">/llms.txt</a>
+        <span class="sep">·</span>
+        <a href="/openapi.json">/openapi.json</a>
+      </div>
+    </section>
+
+    <section id="endpoints">
+      <h2>Pay-Per-Call Endpoints (HTTP 402 · Exact EVM USDC)</h2>
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-head">
+            <span class="method">POST</span>
+            <span class="price">$0.03 USDC</span>
+          </div>
+          <div class="endpoint-path">/v1/extract</div>
+          <p>
+            Directly extracts <strong>WeChat Official Account</strong> articles (<code>mp.weixin.qq.com</code>), scanned or text <strong>Chinese/HK PDFs</strong> (PyMuPDF + GLM-5.3-Flash Vision OCR fallback), and mainland/HK web pages into clean text + structured facts, entities, and implications.
+          </p>
+          <div class="meta-tags">
+            <span class="meta-tag">Sync · 4-15s</span>
+            <span class="meta-tag">WeChat + PDF OCR</span>
+            <span class="meta-tag">EN / ZH / Bilingual</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="method">POST</span>
+            <span class="price">$0.10 USDC</span>
+          </div>
+          <div class="endpoint-path">/v1/factcheck</div>
+          <p>
+            Plans 2-4 bilingual EN/ZH search queries, fetches live sources in parallel, reads top full-text articles, and returns a strict <code>verified | conflicting | unverifiable</code> verdict with confidence score, timeline, and inline URL citations.
+          </p>
+          <div class="meta-tags">
+            <span class="meta-tag">Sync · 10-28s</span>
+            <span class="meta-tag">HKMA / SFC / HKEX / CSRC</span>
+            <span class="meta-tag">Multi-Source Cited</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="method">POST</span>
+            <span class="price">$0.50 USDC</span>
+          </div>
+          <div class="endpoint-path">/v1/research/deep</div>
+          <p>
+            Autonomous 4-6 angle bilingual deep research dossier. Returns <code>202 Accepted</code> immediately with a <code>job_id</code> and free <code>poll_url</code> (<code>GET /v1/jobs/{id}</code>). Delivers executive summary, timeline, quantitative metrics, stakeholder stances, and source contradictions.
+          </p>
+          <div class="meta-tags">
+            <span class="meta-tag">Async 202 + Free Poll</span>
+            <span class="meta-tag">45-180s</span>
+            <span class="meta-tag">Institutional Dossier</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="quickstart">
+      <h2>Zero-Friction Integration (x402 Client &amp; MCP Server)</h2>
+      <div class="code-grid">
+        <div class="code-card">
+          <div class="code-head">
+            <span>Test HTTP 402 Challenge (curl)</span>
+            <button class="btn" onclick="copyCode('curlCode')">Copy</button>
+          </div>
+          <pre id="curlCode">curl -i -X POST https://api.gattycheng.cloud/v1/extract \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://mp.weixin.qq.com/s/example","lang":"en"}'
+
+# Returns HTTP 402 with PAYMENT-REQUIRED header (x402 v2)
+# Use @x402/fetch or x402-python to sign &amp; settle automatically.</pre>
+        </div>
+
+        <div class="code-card">
+          <div class="code-head">
+            <span>Claude Desktop / Cursor / OpenClaw MCP Config</span>
+            <button class="btn" onclick="copyCode('mcpCode')">Copy</button>
+          </div>
+          <pre id="mcpCode">{
+  "mcpServers": {
+    "gatty-agent": {
+      "command": "npx",
+      "args": ["-y", "@gatty582196695/gatty-agent-mcp"],
+      "env": {
+        "GATTY_API_URL": "https://api.gattycheng.cloud",
+        "EVM_PRIVATE_KEY": "0xYOUR_DEDICATED_AGENT_WALLET_KEY"
+      }
+    }
+  }
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="samples">
+      <h2>Free Output Samples (Inspect Exact Schema Before Paying)</h2>
+      <div class="tabs">
+        <button class="btn active" data-ep="POST /v1/extract" onclick="showSample(this)">POST /v1/extract ($0.03)</button>
+        <button class="btn" data-ep="POST /v1/factcheck" onclick="showSample(this)">POST /v1/factcheck ($0.10)</button>
+        <button class="btn" data-ep="POST /v1/research/deep" onclick="showSample(this)">POST /v1/research/deep ($0.50)</button>
+      </div>
+      <div class="sample-box">
+        <pre id="sampleJson">Loading samples from /v1/samples ...</pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <span>GattyAgent · x402 v2 Pay-Per-Call Intelligence API · Informational use only (not financial advice)</span>
+    <span><a href="/v1/health">/v1/health</a> · <a href="/docs">/docs</a> · <a href="https://github.com/gatty582196695" target="_blank" rel="noopener">github.com/gatty582196695</a></span>
+  </footer>
+
+  <script>
+    let samplesCache = null;
+
+    function copyCode(id) {
+      const txt = document.getElementById(id).textContent;
+      navigator.clipboard.writeText(txt);
+    }
+
+    function showSample(btn) {
+      document.querySelectorAll(".tabs .btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      const key = btn.getAttribute("data-ep");
+      if (samplesCache && samplesCache.endpoints && samplesCache.endpoints[key]) {
+        document.getElementById("sampleJson").textContent = JSON.stringify(
+          samplesCache.endpoints[key],
+          null,
+          2
+        );
+      }
+    }
+
+    async function init() {
+      try {
+        const [hRes, sRes] = await Promise.all([
+          fetch("/v1/health"),
+          fetch("/v1/samples"),
+        ]);
+        if (hRes.ok) {
+          const h = await hRes.json();
+          const badge = document.getElementById("netBadge");
+          badge.textContent = h.network_label + " (" + h.network + ")";
+          badge.className = "badge " + (h.network === "eip155:8453" ? "badge-live" : "badge-test");
+          document.getElementById("liveNetwork").textContent = h.network_label + " (" + h.network + ")";
+          document.getElementById("livePayTo").textContent = h.pay_to;
+        }
+        if (sRes.ok) {
+          samplesCache = await sRes.json();
+          showSample(document.querySelector('.tabs .btn[data-ep="POST /v1/extract"]'));
+        }
+      } catch (err) {
+        document.getElementById("sampleJson").textContent = "Failed to load samples: " + err;
+      }
+    }
+    init();
+  </script>
+</body>
+</html>

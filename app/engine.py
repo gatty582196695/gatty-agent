@@ -1,0 +1,327 @@
+from __future__ import annotations
+
+import time
+from typing import Any
+
+from .config import settings
+from .extractor import extract_url
+from .jobs import job_store
+from .llm import chat_json
+from .search import multi_source_gather
+
+DISCLAIMER = (
+    "Informational and research intelligence only; not licensed financial, legal, "
+    "or investment advice. Verify primary regulatory filings before acting."
+)
+
+
+def _lang_instruction(lang: str) -> str:
+    code = (lang or "en").strip().lower()
+    if code.startswith("zh"):
+        return "Write all summary, facts, findings, and analysis fields in clear Chinese (Simplified or Traditional matching the input)."
+    if code == "bilingual":
+        return "Write primary fields in concise English with key Chinese proper nouns/terms preserved in parentheses."
+    return "Write all summary, facts, findings, and analysis fields in crisp, institutional English (preserve original Chinese entity names in parentheses where helpful)."
+
+
+def _format_evidence_pack(items: list[dict[str, Any]], max_chars: int = 18000) -> str:
+    blocks: list[str] = []
+    total = 0
+    for idx, it in enumerate(items, 1):
+        body = (it.get("full_text") or it.get("content") or "").strip()
+        block = (
+            f"[{idx}] Title: {it.get('title') or 'Untitled'}\n"
+            f"URL: {it.get('url')}\n"
+            f"Domain: {it.get('domain') or ''} | Date: {it.get('published_date') or 'unknown'}\n"
+            f"Excerpt:\n{body[:2800]}\n"
+        )
+        if total + len(block) > max_chars and blocks:
+            break
+        blocks.append(block)
+        total += len(block)
+    return "\n---\n".join(blocks)
+
+
+def run_extract(
+    url: str,
+    *,
+    lang: str = "en",
+    include_markdown: bool = True,
+) -> dict[str, Any]:
+    """$0.03 endpoint: Direct WeChat / Chinese PDF (text + vision OCR) / HK & CN web extraction + structured intelligence."""
+    t0 = time.time()
+    raw = extract_url(url, allow_jina_fallback=True)
+    if not raw.get("ok"):
+        raise ValueError(raw.get("error") or "Extraction failed")
+
+    article_text = raw["text"]
+    system = (
+        "You are an institutional Greater China & Hong Kong financial, regulatory, and news intelligence extractor. "
+        "Return ONLY valid JSON with keys: "
+        "title (string), publisher (string), published_at (YYYY-MM-DD or empty string), "
+        "category (one of: regulatory, banking_finance, markets_earnings, tech_ai, macro_policy, general), "
+        "summary (string, 2-4 dense sentences), "
+        "key_facts (array of 3-7 crisp verifiable factual bullets with numbers/dates), "
+        "entities (array of strings: organizations, regulators, tickers, people), "
+        "regulatory_or_market_implications (string, 1-2 sentences). "
+        + _lang_instruction(lang)
+    )
+    user = (
+        f"Source URL: {raw.get('url')}\n"
+        f"Source Type: {raw.get('source_type')}\n"
+        f"Detected Title: {raw.get('title')}\n"
+        f"Detected Publisher: {raw.get('publisher')}\n"
+        f"Detected Date: {raw.get('published_at')}\n\n"
+        f"Full Extracted Text:\n{article_text[:14000]}"
+    )
+    structured = chat_json(system, user, max_tokens=8000)
+
+    out: dict[str, Any] = {
+        "url": raw.get("url"),
+        "source_type": raw.get("source_type"),
+        "extraction_method": raw.get("method"),
+        "title": structured.get("title") or raw.get("title") or "",
+        "publisher": structured.get("publisher") or raw.get("publisher") or "",
+        "published_at": structured.get("published_at") or raw.get("published_at") or "",
+        "category": structured.get("category") or "general",
+        "summary": structured.get("summary") or "",
+        "key_facts": structured.get("key_facts") or [],
+        "entities": structured.get("entities") or [],
+        "implications": structured.get("regulatory_or_market_implications") or "",
+        "char_count": len(article_text),
+        "elapsed_seconds": round(time.time() - t0, 2),
+        "disclaimer": DISCLAIMER,
+    }
+    if include_markdown:
+        out["clean_text"] = article_text[:12000]
+    return out
+
+
+def run_factcheck(
+    claim: str,
+    *,
+    context: str = "",
+    lang: str = "en",
+    time_range: str = "",
+) -> dict[str, Any]:
+    """$0.10 endpoint: Multi-source live bilingual fact-checking & regulatory/event verification."""
+    t0 = time.time()
+    # 1. Plan 2-4 sharp queries (bilingual when Greater China/HK entities appear)
+    plan_sys = (
+        "You are a precision OSINT & financial fact-checking query planner. "
+        "Given a claim to verify, return ONLY valid JSON: {\"queries\": [string, ...]} "
+        "with 2 to 4 concise search queries (under 80 chars each). "
+        "Include both English and Chinese official-source queries when the claim involves Hong Kong, China, HKMA, SFC, HKEX, CSRC, PBOC, or Chinese companies."
+    )
+    plan_user = f"Claim: {claim}\nAdditional context: {context or 'None'}"
+    try:
+        planned = chat_json(plan_sys, plan_user, max_tokens=3000)
+        queries = [str(q).strip() for q in (planned.get("queries") or []) if str(q).strip()][:4]
+    except Exception:
+        queries = [claim[:120]]
+    if not queries:
+        queries = [claim[:120]]
+
+    # 2. Gather multi-source evidence (bounded: max 4 Tavily calls, max 5 full-text pages)
+    sources, metrics = multi_source_gather(
+        queries,
+        max_queries=4,
+        per_query_results=5,
+        max_pages_to_read=5,
+        time_range=time_range,
+    )
+    if not sources:
+        return {
+            "claim": claim,
+            "verdict": "unverifiable",
+            "confidence": 0.1,
+            "summary": "No corroborating live public sources were returned for this claim.",
+            "supporting_evidence": [],
+            "conflicting_evidence": [],
+            "timeline": [],
+            "sources": [],
+            "queries_used": queries,
+            "metrics": {**metrics, "elapsed_seconds": round(time.time() - t0, 2)},
+            "disclaimer": DISCLAIMER,
+        }
+
+    # 3. Cross-source verification LLM pass
+    verify_sys = (
+        "You are an impartial, rigorous fact-checker specializing in Greater China/Hong Kong finance, regulation, and breaking news. "
+        "Evaluate the claim strictly against the provided live evidence pack. Never fabricate facts or URLs. "
+        "Return ONLY valid JSON with keys: "
+        "verdict (strictly one of: 'verified', 'conflicting', 'unverifiable'), "
+        "confidence (number between 0.0 and 1.0), "
+        "summary (string, 2-4 sentences stating clearly what is confirmed vs unconfirmed), "
+        "supporting_evidence (array of objects: {fact, date, source_index}), "
+        "conflicting_evidence (array of objects: {fact, date, source_index}), "
+        "timeline (array of objects: {date, event, source_index}). "
+        + _lang_instruction(lang)
+    )
+    evidence_text = _format_evidence_pack(sources, max_chars=16000)
+    verify_user = (
+        f"Claim to verify: {claim}\n"
+        f"Context: {context or 'None'}\n\n"
+        f"Evidence Pack:\n{evidence_text}"
+    )
+    res = chat_json(verify_sys, verify_user, max_tokens=8000)
+
+    verdict = str(res.get("verdict") or "unverifiable").lower()
+    if verdict not in ("verified", "conflicting", "unverifiable"):
+        verdict = "unverifiable"
+
+    clean_sources = [
+        {
+            "index": idx,
+            "title": s.get("title") or "",
+            "url": s.get("url") or "",
+            "domain": s.get("domain") or "",
+            "published_date": s.get("published_date") or "",
+            "full_text_read": bool(s.get("full_text")),
+        }
+        for idx, s in enumerate(sources, 1)
+    ]
+
+    return {
+        "claim": claim,
+        "verdict": verdict,
+        "confidence": float(res.get("confidence") or 0.5),
+        "summary": res.get("summary") or "",
+        "supporting_evidence": res.get("supporting_evidence") or [],
+        "conflicting_evidence": res.get("conflicting_evidence") or [],
+        "timeline": res.get("timeline") or [],
+        "sources": clean_sources,
+        "queries_used": queries,
+        "metrics": {**metrics, "elapsed_seconds": round(time.time() - t0, 2)},
+        "disclaimer": DISCLAIMER,
+    }
+
+
+def _run_deep_research_worker(job_id: str, topic: str, focus: str, lang: str) -> None:
+    """Cost-capped autonomous multi-angle research worker (completely isolated from CP/DeerFlow)."""
+    t0 = time.time()
+    try:
+        job_store.update_stage(job_id, "running", "planning_angles")
+
+        # Stage 1: Decompose topic into 4-6 distinct investigative angles (bilingual EN + ZH where relevant)
+        plan_sys = (
+            "You are a senior institutional research director specializing in Greater China/Hong Kong finance, "
+            "regulatory policy, capital markets, and technology. "
+            "Decompose the research topic into 4 to 6 distinct, non-overlapping search angles "
+            "(include official regulatory / primary-source queries in both English and Chinese when relevant). "
+            "Return ONLY valid JSON: {\"angles\": [{\"name\": string, \"queries\": [string, string]}]} "
+            "(at most 6 angles, 1-2 short queries per angle)."
+        )
+        plan_user = f"Research topic: {topic}\nSpecific focus/questions: {focus or 'Comprehensive institutional brief'}"
+        plan = chat_json(plan_sys, plan_user, max_tokens=4000)
+
+        queries: list[str] = []
+        angles_summary: list[str] = []
+        for ang in (plan.get("angles") or [])[:6]:
+            if isinstance(ang, dict):
+                if ang.get("name"):
+                    angles_summary.append(str(ang["name"]))
+                for q in ang.get("queries") or []:
+                    qs = str(q).strip()
+                    if qs:
+                        queries.append(qs)
+        if not queries:
+            queries = [topic[:120]]
+
+        # Hard cost cap on Tavily calls & full-text pages so $0.50 NEVER runs at a loss
+        capped_queries = queries[: settings.deep_max_tavily_calls]
+
+        job_store.update_stage(job_id, "running", "gathering_and_reading_sources")
+        sources, metrics = multi_source_gather(
+            capped_queries,
+            max_queries=settings.deep_max_tavily_calls,
+            per_query_results=5,
+            max_pages_to_read=settings.deep_max_pages,
+        )
+
+        if not sources:
+            job_store.fail_job(job_id, "No live public sources returned for this topic.")
+            return
+
+        job_store.update_stage(job_id, "running", "synthesizing_dossier")
+        evidence_text = _format_evidence_pack(sources, max_chars=22000)
+
+        synth_sys = (
+            "You are a principal institutional analyst producing a paid research dossier for AI agents and human analysts. "
+            "Base every claim strictly on the supplied multi-source evidence pack and cite source_index numbers accurately. "
+            "Highlight discrepancies between sources rather than smoothing them over. Keep reasoning concise and output valid JSON. "
+            "Return ONLY valid JSON with keys: "
+            "title (string), "
+            "executive_summary (string, 4-6 dense sentences), "
+            "key_findings (array of objects: {headline, detail, source_indices: [int]}), "
+            "chronological_timeline (array of objects: {date, event, source_index}), "
+            "quantitative_data_points (array of objects: {metric, value, context, source_index}), "
+            "stakeholder_positions (array of objects: {actor, stance, source_index}), "
+            "contradictions_and_gaps (array of strings), "
+            "actionable_implications (array of strings). "
+            + _lang_instruction(lang)
+        )
+        synth_user = (
+            f"Topic: {topic}\n"
+            f"Focus: {focus or 'Full multi-angle briefing'}\n"
+            f"Planned Angles: {', '.join(angles_summary)}\n\n"
+            f"Evidence Pack ({len(sources)} unique sources):\n{evidence_text}"
+        )
+        dossier = chat_json(synth_sys, synth_user, max_tokens=12000, timeout=150.0)
+
+        clean_sources = [
+            {
+                "index": idx,
+                "title": s.get("title") or "",
+                "url": s.get("url") or "",
+                "domain": s.get("domain") or "",
+                "published_date": s.get("published_date") or "",
+                "full_text_read": bool(s.get("full_text")),
+                "extraction_method": s.get("extraction_method") or "tavily_snippet",
+            }
+            for idx, s in enumerate(sources, 1)
+        ]
+
+        final_metrics = {
+            **metrics,
+            "angles_explored": len(angles_summary),
+            "queries_executed": len(capped_queries),
+            "elapsed_seconds": round(time.time() - t0, 2),
+        }
+        result = {
+            "topic": topic,
+            "focus": focus,
+            "title": dossier.get("title") or topic,
+            "executive_summary": dossier.get("executive_summary") or "",
+            "key_findings": dossier.get("key_findings") or [],
+            "chronological_timeline": dossier.get("chronological_timeline") or [],
+            "quantitative_data_points": dossier.get("quantitative_data_points") or [],
+            "stakeholder_positions": dossier.get("stakeholder_positions") or [],
+            "contradictions_and_gaps": dossier.get("contradictions_and_gaps") or [],
+            "actionable_implications": dossier.get("actionable_implications") or [],
+            "sources": clean_sources,
+            "disclaimer": DISCLAIMER,
+        }
+        job_store.complete_job(job_id, result, final_metrics)
+    except Exception as exc:
+        job_store.fail_job(job_id, f"{type(exc).__name__}: {exc}")
+
+
+def submit_deep_research(topic: str, *, focus: str = "", lang: str = "en") -> dict[str, Any]:
+    """Enqueue an async $0.50 deep research job and return poll coordinates immediately."""
+    meta = job_store.create_job(
+        topic=topic,
+        focus=focus,
+        lang=lang,
+        runner=lambda jid: _run_deep_research_worker(jid, topic, focus, lang),
+    )
+    poll_path = f"/v1/jobs/{meta['job_id']}?token={meta['read_token']}"
+    return {
+        "job_id": meta["job_id"],
+        "read_token": meta["read_token"],
+        "status": meta["status"],
+        "poll_url": f"{settings.public_base_url}{poll_path}",
+        "poll_path": poll_path,
+        "estimated_seconds": "45-180",
+        "note": "Poll GET poll_url every 5-10 seconds (free, no extra x402 payment) until status == 'completed'.",
+    }
