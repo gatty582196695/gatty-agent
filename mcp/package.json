@@ -1,5 +1,5 @@
 {
-  "name": "@gatty582196695/gatty-agent-mcp",
+  "name": "@gattycheng/gatty-agent-mcp",
   "version": "1.0.0",
   "description": "MCP Server with built-in x402 USDC micropayments for GattyAgent — WeChat (mp.weixin.qq.com), Scanned Chinese PDF OCR, Bilingual Fact-Checking & Deep Research API.",
   "type": "module",

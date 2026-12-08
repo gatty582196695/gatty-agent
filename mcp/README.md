@@ -1,4 +1,4 @@
-# `@gatty582196695/gatty-agent-mcp`
+# `@gattycheng/gatty-agent-mcp`
 
 Model Context Protocol (MCP) server with built-in **x402 v2 USDC micropayments** for **GattyAgent** (`https://api.gattycheng.cloud`).
 
@@ -15,7 +15,7 @@ Solves the 3 hardest blind spots for autonomous AI agents:
   "mcpServers": {
     "gatty-agent": {
       "command": "npx",
-      "args": ["-y", "@gatty582196695/gatty-agent-mcp"],
+      "args": ["-y", "@gattycheng/gatty-agent-mcp"],
       "env": {
         "GATTY_API_URL": "https://api.gattycheng.cloud",
         "EVM_PRIVATE_KEY": "0xYOUR_DEDICATED_AGENT_WALLET_PRIVATE_KEY"

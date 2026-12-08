@@ -486,7 +486,7 @@ Returns `202 Accepted` with `job_id`, `read_token`, and `poll_url`. Poll `GET /v
 - Free output samples: `GET {base}/v1/samples`
 - x402 manifest: `GET {base}/.well-known/x402.json`
 - OpenAPI 3.1 schema: `GET {base}/openapi.json`
-- Open-source MCP Server: {settings.github_repo}/gatty-agent
+- Open-source MCP Server: `npx -y @gattycheng/gatty-agent-mcp` ({settings.github_repo}/gatty-agent)
 """
 
 

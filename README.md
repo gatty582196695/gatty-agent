@@ -48,6 +48,6 @@ Once Base Sepolia testing passes:
 
 - [x] Standard x402 v2 middleware + Bazaar `declare_discovery_extension` metadata
 - [x] Machine-readable `/.well-known/x402.json`, `/llms.txt`, `/openapi.json`, `/v1/samples`
-- [x] Open-source MCP server in [`mcp/`](./mcp) (`@gatty582196695/gatty-agent-mcp`)
-- [ ] Publish `GattyAgent` to `https://github.com/gatty582196695/gatty-agent`
-- [ ] Publish `mcp/` to npm (`npm publish --access public`) & submit to Smithery / x402scan / 402radar
+- [x] Open-source MCP server in [`mcp/`](./mcp) (`@gattycheng/gatty-agent-mcp`)
+- [x] Published to GitHub (`https://github.com/gatty582196695/gatty-agent`) & npm (`npx -y @gattycheng/gatty-agent-mcp`)
+- [ ] Submit to Smithery / x402scan / 402radar community directories
