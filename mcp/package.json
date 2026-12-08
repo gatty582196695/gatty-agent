@@ -35,6 +35,7 @@
     "start": "node index.mjs",
     "buyer:wallet": "node test-buyer.mjs --wallet-new",
     "test:402": "node test-buyer.mjs --mode 402",
+    "test:raw": "node test-buyer.mjs --mode raw",
     "test:extract": "node test-buyer.mjs --mode extract",
     "test:factcheck": "node test-buyer.mjs --mode factcheck",
     "test:deep": "node test-buyer.mjs --mode deep"

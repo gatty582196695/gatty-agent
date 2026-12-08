@@ -1,8 +1,26 @@
 from __future__ import annotations
 
 SAMPLES = {
-    "description": "Free real-schema preview payloads for all 3 GattyAgent x402 endpoints so AI agents and developers can inspect exact output contracts before paying.",
+    "description": "Free real-schema preview payloads for all 4 GattyAgent x402 endpoints so AI agents and developers can inspect exact output contracts before paying. Extraction failures return HTTP 422 with zero USDC settled.",
     "endpoints": {
+        "POST /v1/wechat/raw": {
+            "price_usd": "$0.008",
+            "sample_request": {
+                "url": "https://mp.weixin.qq.com/s/example-hkma-circular",
+            },
+            "sample_response": {
+                "url": "https://mp.weixin.qq.com/s/example-hkma-circular",
+                "source_type": "wechat",
+                "extraction_method": "direct_wechat",
+                "title": "HKMA Updates AML Transaction Monitoring Guidance for Authorized Institutions",
+                "publisher": "HK Financial Regulatory Brief (WeChat)",
+                "published_at": "2026-11-06",
+                "clean_text": "The Hong Kong Monetary Authority expanded thematic AML reviews across 12 authorized institutions...",
+                "char_count": 3840,
+                "cached": False,
+                "elapsed_seconds": 0.92,
+            },
+        },
         "POST /v1/extract": {
             "price_usd": "$0.03",
             "sample_request": {
@@ -27,6 +45,7 @@ SAMPLES = {
                 "entities": ["HKMA", "Hong Kong Association of Banks"],
                 "implications": "Licensed institutions face immediate compliance system upgrades and tighter reporting SLAs.",
                 "char_count": 3840,
+                "cached": False,
                 "elapsed_seconds": 4.2,
                 "clean_text": "# HKMA Updates AML Transaction Monitoring Guidance...",
             },

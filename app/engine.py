@@ -8,6 +8,7 @@ from .extractor import extract_url
 from .jobs import job_store
 from .llm import chat_json
 from .search import multi_source_gather
+from .telemetry import normalize_url_for_cache, url_cache
 
 DISCLAIMER = (
     "Informational and research intelligence only; not licensed financial, legal, "
@@ -42,17 +43,86 @@ def _format_evidence_pack(items: list[dict[str, Any]], max_chars: int = 18000) -
     return "\n---\n".join(blocks)
 
 
+def run_raw_extract(url: str) -> dict[str, Any]:
+    """$0.008 endpoint: Pure ultra-fast WeChat (mp.weixin.qq.com), Chinese/HK web, and PDF clean text + metadata extraction (zero LLM, zero Tavily, 10-min cache)."""
+    t0 = time.time()
+    norm = normalize_url_for_cache(url)
+    cache_key = ("raw", norm)
+    cached_hit = url_cache.get(cache_key)
+    if cached_hit is not None:
+        cached_hit["cached"] = True
+        cached_hit["elapsed_seconds"] = round(time.time() - t0, 3)
+        return cached_hit
+
+    raw = extract_url(url, allow_jina_fallback=True)
+    if not raw.get("ok"):
+        raise ValueError(raw.get("error") or "Extraction failed")
+
+    article_text = raw["text"]
+    out: dict[str, Any] = {
+        "url": raw.get("url"),
+        "source_type": raw.get("source_type"),
+        "extraction_method": raw.get("method"),
+        "title": raw.get("title") or "",
+        "publisher": raw.get("publisher") or "",
+        "published_at": raw.get("published_at") or "",
+        "clean_text": article_text,
+        "char_count": len(article_text),
+        "cached": False,
+        "elapsed_seconds": round(time.time() - t0, 2),
+    }
+    url_cache.set(cache_key, out)
+    return out
+
+
 def run_extract(
     url: str,
     *,
     lang: str = "en",
     include_markdown: bool = True,
 ) -> dict[str, Any]:
-    """$0.03 endpoint: Direct WeChat / Chinese PDF (text + vision OCR) / HK & CN web extraction + structured intelligence."""
+    """$0.03 endpoint: Direct WeChat / Chinese PDF (text + vision OCR) / HK & CN web extraction + structured intelligence (10-min cache)."""
     t0 = time.time()
-    raw = extract_url(url, allow_jina_fallback=True)
-    if not raw.get("ok"):
-        raise ValueError(raw.get("error") or "Extraction failed")
+    norm = normalize_url_for_cache(url)
+    cache_key = ("extract", norm, (lang or "en").strip().lower(), bool(include_markdown))
+    cached_hit = url_cache.get(cache_key)
+    if cached_hit is not None:
+        cached_hit["cached"] = True
+        cached_hit["elapsed_seconds"] = round(time.time() - t0, 3)
+        return cached_hit
+
+    raw_cache_key = ("raw", norm)
+    cached_raw = url_cache.get(raw_cache_key)
+    if cached_raw is not None:
+        raw = {
+            "ok": True,
+            "url": cached_raw.get("url"),
+            "source_type": cached_raw.get("source_type"),
+            "method": cached_raw.get("extraction_method"),
+            "title": cached_raw.get("title"),
+            "publisher": cached_raw.get("publisher"),
+            "published_at": cached_raw.get("published_at"),
+            "text": cached_raw.get("clean_text") or "",
+        }
+    else:
+        raw = extract_url(url, allow_jina_fallback=True)
+        if not raw.get("ok"):
+            raise ValueError(raw.get("error") or "Extraction failed")
+        url_cache.set(
+            raw_cache_key,
+            {
+                "url": raw.get("url"),
+                "source_type": raw.get("source_type"),
+                "extraction_method": raw.get("method"),
+                "title": raw.get("title") or "",
+                "publisher": raw.get("publisher") or "",
+                "published_at": raw.get("published_at") or "",
+                "clean_text": raw["text"],
+                "char_count": len(raw["text"]),
+                "cached": False,
+                "elapsed_seconds": round(time.time() - t0, 2),
+            },
+        )
 
     article_text = raw["text"]
     system = (
@@ -89,11 +159,13 @@ def run_extract(
         "entities": structured.get("entities") or [],
         "implications": structured.get("regulatory_or_market_implications") or "",
         "char_count": len(article_text),
+        "cached": False,
         "elapsed_seconds": round(time.time() - t0, 2),
         "disclaimer": DISCLAIMER,
     }
     if include_markdown:
         out["clean_text"] = article_text[:12000]
+    url_cache.set(cache_key, out)
     return out
 
 

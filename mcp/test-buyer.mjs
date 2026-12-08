@@ -48,6 +48,7 @@ const mode = argValue("--mode", "402");
 async function test402Challenge() {
   console.log(`Testing unauthenticated x402 challenges against ${API_BASE} ...\n`);
   const checks = [
+    ["POST /v1/wechat/raw", "/v1/wechat/raw", { url: "https://example.com" }],
     ["POST /v1/extract", "/v1/extract", { url: "https://example.com" }],
     ["POST /v1/factcheck", "/v1/factcheck", { claim: "Bitcoin exists since 2009" }],
     ["POST /v1/research/deep", "/v1/research/deep", { topic: "Hong Kong stablecoin rules" }],
@@ -100,7 +101,12 @@ async function runPaidCall() {
 
   let url = "";
   let body = {};
-  if (mode === "extract") {
+  if (mode === "raw") {
+    url = `${API_BASE}/v1/wechat/raw`;
+    body = {
+      url: argValue("--url", "https://www.hkma.gov.hk/eng/news-and-media/press-releases/"),
+    };
+  } else if (mode === "extract") {
     url = `${API_BASE}/v1/extract`;
     body = {
       url: argValue("--url", "https://www.hkma.gov.hk/eng/news-and-media/press-releases/"),
@@ -126,7 +132,7 @@ async function runPaidCall() {
       lang: "en",
     };
   } else {
-    console.error("Unknown --mode. Use: 402 | extract | factcheck | deep");
+    console.error("Unknown --mode. Use: 402 | raw | extract | factcheck | deep");
     process.exit(1);
   }
 

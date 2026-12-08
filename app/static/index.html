@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GattyAgent — WeChat, Chinese PDF &amp; Greater China Intelligence x402 API</title>
-  <meta name="description" content="Pay-per-call x402 intelligence API for autonomous AI agents: extract WeChat Official Account articles (mp.weixin.qq.com), OCR scanned Chinese/HK regulatory PDFs, and run bilingual EN/ZH multi-source fact-checking & deep research. Paid in Base USDC." />
+  <meta name="description" content="Pay-per-call x402 intelligence API for autonomous AI agents: extract WeChat Official Account articles (mp.weixin.qq.com) from $0.008 USDC, OCR scanned Chinese/HK regulatory PDFs, and run bilingual EN/ZH multi-source fact-checking & deep research on Base Mainnet. HTTP 422 failure = zero charge." />
   <style>
     :root {
       --bg: #080c14;
@@ -31,7 +31,7 @@
     a { color: var(--cyan); text-decoration: none; }
     a:hover { text-decoration: underline; }
     code, pre { font-family: var(--mono); }
-    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
 
     /* Nav */
     header {
@@ -58,35 +58,36 @@
       background: rgba(245, 158, 11, 0.12); color: #fde68a;
       border-color: rgba(245, 158, 11, 0.35);
     }
-    .nav-links { display: flex; align-items: center; gap: 16px; font-size: 13.5px; }
+    .nav-links { display: flex; align-items: center; gap: 14px; font-size: 13px; }
     .nav-links a { color: var(--muted); }
     .nav-links a:hover { color: var(--text); text-decoration: none; }
 
     /* Hero */
-    .hero { padding: 48px 0 32px; }
+    .hero { padding: 44px 0 28px; }
     .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
     h1 {
       font-size: clamp(28px, 4vw, 42px); font-weight: 800; letter-spacing: -0.025em;
       line-height: 1.18; margin-bottom: 14px;
     }
     h1 span { color: var(--cyan); }
-    .lead { color: var(--muted); font-size: 16px; max-width: 780px; margin-bottom: 24px; }
+    .lead { color: var(--muted); font-size: 15.5px; max-width: 820px; margin-bottom: 22px; }
     .discovery-bar {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px 16px; font-size: 13px;
+      padding: 12px 16px; font-size: 12.5px; margin-bottom: 12px;
     }
-    .discovery-bar code { color: #e2e8f0; font-size: 12.5px; }
+    .discovery-bar code { color: #e2e8f0; font-size: 12px; }
     .sep { color: #334155; }
 
     /* Grids & Cards */
-    section { margin-bottom: 40px; }
+    section { margin-bottom: 38px; }
     h2 { font-size: 20px; font-weight: 700; margin-bottom: 14px; letter-spacing: -0.01em; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 20px; display: flex; flex-direction: column; gap: 12px;
+      padding: 20px; display: flex; flex-direction: column; gap: 10px;
     }
+    .card.highlight { border-color: rgba(56, 189, 248, 0.38); }
     .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .method {
       font-family: var(--mono); font-size: 11px; font-weight: 800;
@@ -116,7 +117,7 @@
       font-size: 12.5px; color: var(--muted);
     }
     pre {
-      padding: 14px 16px; overflow-x: auto; font-size: 12.5px; line-height: 1.55; color: #e2e8f0;
+      padding: 14px 16px; overflow-x: auto; font-size: 12.2px; line-height: 1.55; color: #e2e8f0;
     }
     .btn {
       background: var(--elev); border: 1px solid var(--border); color: var(--text);
@@ -138,7 +139,7 @@
     }
 
     @media (max-width: 900px) {
-      .grid-3, .code-grid { grid-template-columns: 1fr; }
+      .grid-4, .code-grid { grid-template-columns: 1fr; }
       .nav-links { display: none; }
     }
   </style>
@@ -153,12 +154,13 @@
       </div>
       <div class="nav-links">
         <a href="#endpoints">Endpoints</a>
-        <a href="#quickstart">Quickstart &amp; MCP</a>
+        <a href="#quickstart">MCP &amp; A2A</a>
         <a href="#samples">Free Samples</a>
-        <a href="/docs">Swagger UI</a>
-        <a href="/llms.txt">llms.txt</a>
+        <a href="/docs">Swagger</a>
+        <a href="/mcp">/mcp</a>
+        <a href="/.well-known/agent.json">agent.json</a>
         <a href="/.well-known/x402.json">x402.json</a>
-        <a href="https://github.com/gatty582196695" target="_blank" rel="noopener">GitHub ↗</a>
+        <a href="https://github.com/gatty582196695/gatty-agent" target="_blank" rel="noopener">GitHub ↗</a>
       </div>
     </div>
   </header>
@@ -167,12 +169,14 @@
     <section class="hero">
       <div class="pill-row">
         <span class="badge badge-live">Bazaar Discovery Ready</span>
-        <span class="badge">No API Keys · Pay-Per-Call USDC</span>
-        <span class="badge">WeChat + Vision-OCR PDF + Bilingual EN/ZH</span>
+        <span class="badge badge-live">HTTP 422 Failure = $0 Charged</span>
+        <span class="badge">Streamable HTTP MCP (/mcp)</span>
+        <span class="badge">Google A2A Agent Card</span>
+        <span class="badge">10-Min Cache + Live SLA</span>
       </div>
       <h1>The Intelligence API for <span>WeChat, Chinese PDFs &amp; Greater China</span> — Paid via x402</h1>
       <p class="lead">
-        Global AI agents routinely fail on <code>mp.weixin.qq.com</code> articles, scanned HKMA/SFC/CSRC/HKEX PDFs, and primary Chinese-language disclosures. GattyAgent solves those exact blind spots with deterministic JSON schemas, live bilingual fact-checking, and zero-signup USDC micropayments.
+        Global AI agents routinely fail on <code>mp.weixin.qq.com</code> articles, scanned HKMA/SFC/CSRC/HKEX PDFs, and primary Chinese-language disclosures. GattyAgent solves those exact blind spots starting at <strong>$0.008 USDC</strong> with deterministic JSON schemas, zero API keys, and post-handler settlement (HTTP 422 extraction failures never settle).
       </p>
       <div class="discovery-bar">
         <span><strong>Network:</strong> <code id="liveNetwork">--</code></span>
@@ -181,17 +185,41 @@
         <span class="sep">|</span>
         <span><strong>PayTo:</strong> <code id="livePayTo">--</code></span>
         <span class="sep">|</span>
-        <a href="/.well-known/x402.json">/.well-known/x402.json</a>
+        <a href="/.well-known/x402.json">x402.json</a>
+        <span class="sep">·</span>
+        <a href="/.well-known/agent.json">agent.json (A2A)</a>
+        <span class="sep">·</span>
+        <a href="/mcp">/mcp</a>
         <span class="sep">·</span>
         <a href="/llms.txt">/llms.txt</a>
         <span class="sep">·</span>
         <a href="/openapi.json">/openapi.json</a>
       </div>
+      <div class="discovery-bar" id="slaBar">
+        <span><strong>Live SLA:</strong> <code id="liveSla">Loading telemetry from /v1/health...</code></span>
+      </div>
     </section>
 
     <section id="endpoints">
       <h2>Pay-Per-Call Endpoints (HTTP 402 · Exact EVM USDC)</h2>
-      <div class="grid-3">
+      <div class="grid-4">
+        <div class="card highlight">
+          <div class="card-head">
+            <span class="method">POST</span>
+            <span class="price">$0.008 USDC</span>
+          </div>
+          <div class="endpoint-path">/v1/wechat/raw</div>
+          <p>
+            <strong>High-frequency ultra-low-cost tier.</strong> Pure extraction of <strong>WeChat Official Account</strong> articles (<code>mp.weixin.qq.com</code>), Chinese/HK news pages, and PDFs into clean text + title/publisher/date metadata. Zero LLM overhead, 10-minute URL cache.
+          </p>
+          <div class="meta-tags">
+            <span class="meta-tag">Sync · 0.5-2s</span>
+            <span class="meta-tag">Zero LLM</span>
+            <span class="meta-tag">10-Min Cache</span>
+            <span class="meta-tag">422 = $0</span>
+          </div>
+        </div>
+
         <div class="card">
           <div class="card-head">
             <span class="method">POST</span>
@@ -199,12 +227,13 @@
           </div>
           <div class="endpoint-path">/v1/extract</div>
           <p>
-            Directly extracts <strong>WeChat Official Account</strong> articles (<code>mp.weixin.qq.com</code>), scanned or text <strong>Chinese/HK PDFs</strong> (PyMuPDF + GLM-5.3-Flash Vision OCR fallback), and mainland/HK web pages into clean text + structured facts, entities, and implications.
+            Extracts <strong>WeChat articles</strong>, scanned or text <strong>Chinese/HK PDFs</strong> (PyMuPDF + Vision OCR fallback), and mainland/HK web pages into clean text + structured summary, key facts, entities, and implications. 10-minute URL cache.
           </p>
           <div class="meta-tags">
             <span class="meta-tag">Sync · 4-15s</span>
             <span class="meta-tag">WeChat + PDF OCR</span>
             <span class="meta-tag">EN / ZH / Bilingual</span>
+            <span class="meta-tag">422 = $0</span>
           </div>
         </div>
 
@@ -231,7 +260,7 @@
           </div>
           <div class="endpoint-path">/v1/research/deep</div>
           <p>
-            Autonomous 4-6 angle bilingual deep research dossier. Returns <code>202 Accepted</code> immediately with a <code>job_id</code> and free <code>poll_url</code> (<code>GET /v1/jobs/{id}</code>). Delivers executive summary, timeline, quantitative metrics, stakeholder stances, and source contradictions.
+            Autonomous 4-6 angle bilingual deep research dossier. Returns <code>202 Accepted</code> immediately with a <code>job_id</code> and free <code>poll_url</code> (<code>GET /v1/jobs/{id}</code>). Delivers executive summary, timeline, quantitative metrics, stakeholder stances, and contradictions.
           </p>
           <div class="meta-tags">
             <span class="meta-tag">Async 202 + Free Poll</span>
@@ -243,24 +272,31 @@
     </section>
 
     <section id="quickstart">
-      <h2>Zero-Friction Integration (x402 Client &amp; MCP Server)</h2>
+      <h2>Zero-Friction Integration (Remote Streamable HTTP MCP · Stdio MCP · x402)</h2>
       <div class="code-grid">
         <div class="code-card">
           <div class="code-head">
-            <span>Test HTTP 402 Challenge (curl)</span>
-            <button class="btn" onclick="copyCode('curlCode')">Copy</button>
+            <span>Remote Zero-Install MCP (Streamable HTTP)</span>
+            <button class="btn" onclick="copyCode('httpMcpCode')">Copy</button>
           </div>
-          <pre id="curlCode">curl -i -X POST https://api.gattycheng.cloud/v1/extract \
-  -H "Content-Type: application/json" \
-  -d '{"url":"https://mp.weixin.qq.com/s/example","lang":"en"}'
+          <pre id="httpMcpCode">{
+  "mcpServers": {
+    "gatty-agent-http": {
+      "type": "http",
+      "url": "https://api.gattycheng.cloud/mcp"
+    }
+  }
+}
 
-# Returns HTTP 402 with PAYMENT-REQUIRED header (x402 v2)
-# Use @x402/fetch or x402-python to sign &amp; settle automatically.</pre>
+# Or test raw HTTP 402 challenge directly:
+# curl -i -X POST https://api.gattycheng.cloud/v1/wechat/raw \
+#   -H "Content-Type: application/json" \
+#   -d '{"url":"https://mp.weixin.qq.com/s/example"}'</pre>
         </div>
 
         <div class="code-card">
           <div class="code-head">
-            <span>Claude Desktop / Cursor / OpenClaw MCP Config</span>
+            <span>Auto-Paying Local MCP Bridge (Claude / Cursor / OpenClaw)</span>
             <button class="btn" onclick="copyCode('mcpCode')">Copy</button>
           </div>
           <pre id="mcpCode">{
@@ -282,7 +318,8 @@
     <section id="samples">
       <h2>Free Output Samples (Inspect Exact Schema Before Paying)</h2>
       <div class="tabs">
-        <button class="btn active" data-ep="POST /v1/extract" onclick="showSample(this)">POST /v1/extract ($0.03)</button>
+        <button class="btn active" data-ep="POST /v1/wechat/raw" onclick="showSample(this)">POST /v1/wechat/raw ($0.008)</button>
+        <button class="btn" data-ep="POST /v1/extract" onclick="showSample(this)">POST /v1/extract ($0.03)</button>
         <button class="btn" data-ep="POST /v1/factcheck" onclick="showSample(this)">POST /v1/factcheck ($0.10)</button>
         <button class="btn" data-ep="POST /v1/research/deep" onclick="showSample(this)">POST /v1/research/deep ($0.50)</button>
       </div>
@@ -293,8 +330,8 @@
   </main>
 
   <footer class="wrap">
-    <span>GattyAgent · x402 v2 Pay-Per-Call Intelligence API · Informational use only (not financial advice)</span>
-    <span><a href="/v1/health">/v1/health</a> · <a href="/docs">/docs</a> · <a href="https://github.com/gatty582196695" target="_blank" rel="noopener">github.com/gatty582196695</a></span>
+    <span>GattyAgent v1.1 · x402 v2 Pay-Per-Call Intelligence API · Informational use only (not financial advice)</span>
+    <span><a href="/v1/health">/v1/health</a> · <a href="/.well-known/agent.json">agent.json</a> · <a href="/mcp">/mcp</a> · <a href="/docs">/docs</a> · <a href="https://github.com/gatty582196695/gatty-agent" target="_blank" rel="noopener">GitHub</a></span>
   </footer>
 
   <script>
@@ -331,10 +368,22 @@
           badge.className = "badge " + (h.network === "eip155:8453" ? "badge-live" : "badge-test");
           document.getElementById("liveNetwork").textContent = h.network_label + " (" + h.network + ")";
           document.getElementById("livePayTo").textContent = h.pay_to;
+          if (h.sla) {
+            const sr = h.sla.success_rate_pct !== null ? h.sla.success_rate_pct + "%" : "ready";
+            const p50 = h.sla.p50_ms !== null ? h.sla.p50_ms + "ms" : "--";
+            const p95 = h.sla.p95_ms !== null ? h.sla.p95_ms + "ms" : "--";
+            document.getElementById("liveSla").textContent =
+              "requests=" + h.sla.total_requests +
+              " | success=" + sr +
+              " | P50=" + p50 +
+              " | P95=" + p95 +
+              " | cache_ttl=" + h.sla.cache_ttl_seconds + "s" +
+              " | 422_zero_charge=true";
+          }
         }
         if (sRes.ok) {
           samplesCache = await sRes.json();
-          showSample(document.querySelector('.tabs .btn[data-ep="POST /v1/extract"]'));
+          showSample(document.querySelector('.tabs .btn[data-ep="POST /v1/wechat/raw"]'));
         }
       } catch (err) {
         document.getElementById("sampleJson").textContent = "Failed to load samples: " + err;

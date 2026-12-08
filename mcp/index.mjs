@@ -35,12 +35,12 @@ function requirePaidFetch() {
 
 const server = new McpServer({
   name: "gatty-agent-mcp",
-  version: "1.0.0",
+  version: "1.1.0",
 });
 
 server.tool(
   "gatty_preview_samples",
-  "FREE tool. Check GattyAgent live x402 health, network, pricing, and sample JSON outputs before making any paid USDC call.",
+  "FREE tool. Check GattyAgent live x402 health, live SLA telemetry, network, pricing, and sample JSON outputs before making any paid USDC call.",
   {},
   async () => {
     const [healthRes, samplesRes] = await Promise.all([
@@ -56,6 +56,29 @@ server.tool(
           text: JSON.stringify({ health, samples }, null, 2),
         },
       ],
+    };
+  }
+);
+
+server.tool(
+  "gatty_raw_extract",
+  "PAID ($0.008 USDC via x402; HTTP 422 failure = $0 charged). Ultra-fast (<2s) pure text & metadata extractor for WeChat Official Account articles (mp.weixin.qq.com), Chinese/HK news pages, and PDFs without LLM overhead. Includes 10-minute URL cache.",
+  {
+    url: z.string().url().describe("Public URL (mp.weixin.qq.com article, Chinese/HK web page, or PDF link)"),
+  },
+  async ({ url }) => {
+    const fn = requirePaidFetch();
+    const res = await fn(`${API_BASE}/v1/wechat/raw`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url }),
+    });
+    const body = await res.json();
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}: ${JSON.stringify(body)}`);
+    }
+    return {
+      content: [{ type: "text", text: JSON.stringify(body, null, 2) }],
     };
   }
 );

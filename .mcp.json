@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "gatty-agent": {
+      "command": "npx",
+      "args": ["-y", "@gattycheng/gatty-agent-mcp"],
+      "env": {
+        "GATTY_API_URL": "https://api.gattycheng.cloud",
+        "EVM_PRIVATE_KEY": "${EVM_PRIVATE_KEY}"
+      }
+    },
+    "gatty-agent-http": {
+      "type": "http",
+      "url": "https://api.gattycheng.cloud/mcp"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "gatty-agent",
+  "version": "1.1.0",
+  "description": "WeChat Official Account (mp.weixin.qq.com), scanned Chinese/HK regulatory PDF Vision OCR, and bilingual EN/ZH fact-checking & deep research API powered by x402 Base Mainnet USDC micropayments.",
+  "author": "gatty582196695",
+  "homepage": "https://api.gattycheng.cloud",
+  "repository": "https://github.com/gatty582196695/gatty-agent",
+  "license": "MIT",
+  "keywords": [
+    "wechat",
+    "mp.weixin.qq.com",
+    "pdf-ocr",
+    "chinese",
+    "hong-kong",
+    "fact-check",
+    "deep-research",
+    "x402",
+    "mcp",
+    "base",
+    "usdc"
+  ]
+}

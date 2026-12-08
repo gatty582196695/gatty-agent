@@ -43,9 +43,13 @@ class Settings:
     cdp_api_key_secret: str = os.getenv("CDP_API_KEY_SECRET", "").strip()
 
     # Pricing (USD / USDC)
+    price_raw_usd: str = os.getenv("PRICE_RAW_USD", "0.008").strip()
     price_extract_usd: str = os.getenv("PRICE_EXTRACT_USD", "0.03").strip()
     price_factcheck_usd: str = os.getenv("PRICE_FACTCHECK_USD", "0.10").strip()
     price_deep_research_usd: str = os.getenv("PRICE_DEEP_RESEARCH_USD", "0.50").strip()
+
+    # Caching
+    cache_ttl_seconds: int = int(os.getenv("CACHE_TTL_SECONDS", "600"))
 
     # Upstream LLM (strictly rate-limited so shared accounts never impact external services)
     llm_base_url: str = os.getenv("LLM_BASE_URL", "https://aiping.cn/api/v1").strip()
