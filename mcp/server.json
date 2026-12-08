@@ -1,0 +1,41 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.gatty582196695/gatty-agent",
+  "title": "GattyAgent — WeChat, Chinese PDF OCR & Fact-Check (x402)",
+  "description": "x402 Base USDC API for WeChat extraction, scanned Chinese PDF OCR, bilingual fact-check & research.",
+  "websiteUrl": "https://api.gattycheng.cloud",
+  "repository": {
+    "url": "https://github.com/gatty582196695/gatty-agent",
+    "source": "github",
+    "id": "1488335372",
+    "subfolder": "mcp"
+  },
+  "version": "1.0.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@gattycheng/gatty-agent-mcp",
+      "version": "1.0.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "EVM_PRIVATE_KEY",
+          "description": "Dedicated low-balance Base wallet private key for automatic x402 USDC payments ($0.03-$0.50). Optional for free preview tool.",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": true
+        },
+        {
+          "name": "GATTY_API_URL",
+          "description": "GattyAgent x402 API base URL (defaults to https://api.gattycheng.cloud).",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false,
+          "default": "https://api.gattycheng.cloud"
+        }
+      ]
+    }
+  ]
+}
