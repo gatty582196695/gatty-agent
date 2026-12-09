@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import time
+import urllib.parse
 from typing import Any
 
 from .config import settings
 from .extractor import extract_url
 from .jobs import job_store
 from .llm import chat_json
-from .search import multi_source_gather
+from .search import multi_source_gather, tavily_search
 from .telemetry import normalize_url_for_cache, url_cache
 
 DISCLAIMER = (
@@ -69,6 +70,86 @@ def run_raw_extract(url: str) -> dict[str, Any]:
         "clean_text": article_text,
         "char_count": len(article_text),
         "cached": False,
+        "elapsed_seconds": round(time.time() - t0, 2),
+    }
+    url_cache.set(cache_key, out)
+    return out
+
+
+def run_search_cn(
+    query: str,
+    *,
+    scope: str = "all",
+    time_range: str = "",
+    max_results: int = 8,
+) -> dict[str, Any]:
+    """$0.01 endpoint: Fast Greater China / Hong Kong / Asian regulatory & finance web search (zero LLM, 10-min cache)."""
+    t0 = time.time()
+    clean_q = (query or "").strip()
+    if len(clean_q) < 2:
+        raise ValueError("Query must be at least 2 characters")
+    norm_scope = (scope or "all").strip().lower()
+    if norm_scope not in ("all", "regulatory", "finance", "tech"):
+        norm_scope = "all"
+    norm_tr = time_range if time_range in ("day", "week", "month", "year") else ""
+    clamped_max = max(1, min(int(max_results or 8), 10))
+
+    cache_key = ("search_cn", clean_q.lower(), norm_scope, norm_tr, clamped_max)
+    cached_hit = url_cache.get(cache_key)
+    if cached_hit is not None:
+        cached_hit["cached"] = True
+        cached_hit["elapsed_seconds"] = round(time.time() - t0, 3)
+        return cached_hit
+
+    low = clean_q.lower()
+    effective_query = clean_q
+    if norm_scope == "regulatory":
+        if not any(k in low for k in ("hkma", "sfc", "hkex", "csrc", "pboc", "regulat", "监管", "证监会", "金管局")):
+            effective_query = f"{clean_q} (HKMA OR SFC OR HKEX OR CSRC OR PBOC OR Hong Kong OR China regulation)"
+    elif norm_scope == "finance":
+        if not any(k in low for k in ("hkex", "china", "hong kong", "港股", "a股", "finance", "earnings")):
+            effective_query = f"{clean_q} (Hong Kong OR China finance OR HKEX OR earnings OR market)"
+    elif norm_scope == "tech":
+        if not any(k in low for k in ("china", "wechat", "deepseek", "alibaba", "tencent", "ai")):
+            effective_query = f"{clean_q} (China AI OR tech OR WeChat OR DeepSeek OR Alibaba OR Tencent)"
+
+    raw_items = tavily_search(
+        effective_query,
+        max_results=clamped_max,
+        time_range=norm_tr,
+    )
+    if not raw_items:
+        raise ValueError("No live search results returned for this query")
+
+    results: list[dict[str, Any]] = []
+    for idx, it in enumerate(raw_items, 1):
+        u = it.get("url") or ""
+        host = urllib.parse.urlparse(u).netloc.lower().replace("www.", "") if u else ""
+        results.append(
+            {
+                "rank": idx,
+                "title": it.get("title") or "",
+                "url": u,
+                "domain": host,
+                "published_date": it.get("published_date") or "",
+                "snippet": (it.get("content") or "")[:600],
+                "score": round(float(it.get("score") or 0.0), 4),
+            }
+        )
+
+    out: dict[str, Any] = {
+        "query": clean_q,
+        "effective_query": effective_query,
+        "scope": norm_scope,
+        "time_range": norm_tr,
+        "count": len(results),
+        "results": results,
+        "cached": False,
+        "cache_ttl_seconds": url_cache.ttl_seconds,
+        "next_step_hint": (
+            "Pass any result url to POST /v1/wechat/raw ($0.008) for raw full text or "
+            "POST /v1/extract ($0.03) for structured intelligence & scanned PDF Vision OCR."
+        ),
         "elapsed_seconds": round(time.time() - t0, 2),
     }
     url_cache.set(cache_key, out)

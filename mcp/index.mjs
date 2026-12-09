@@ -35,12 +35,12 @@ function requirePaidFetch() {
 
 const server = new McpServer({
   name: "gatty-agent-mcp",
-  version: "1.1.0",
+  version: "1.2.0",
 });
 
 server.tool(
   "gatty_preview_samples",
-  "FREE tool. Check GattyAgent live x402 health, live SLA telemetry, network, pricing, and sample JSON outputs before making any paid USDC call.",
+  "FREE tool. Check GattyAgent live x402 health, live SLA telemetry, network, pricing ($0.005-$0.50), and sample JSON outputs before making any paid USDC call.",
   {},
   async () => {
     const [healthRes, samplesRes] = await Promise.all([
@@ -61,10 +61,40 @@ server.tool(
 );
 
 server.tool(
-  "gatty_raw_extract",
-  "PAID ($0.008 USDC via x402; HTTP 422 failure = $0 charged). Ultra-fast (<2s) pure text & metadata extractor for WeChat Official Account articles (mp.weixin.qq.com), Chinese/HK news pages, and PDFs without LLM overhead. Includes 10-minute URL cache.",
+  "gatty_hk_regulatory_feed",
+  "PAID ($0.005 USDC via x402; 10-min cache, HTTP 422 = $0). Live Hong Kong regulatory & Asian crypto policy feed: official HKMA press releases & banking/stablecoin circulars, SFC enforcement/VATP notices, and HKEX news releases in EN or ZH.",
   {
-    url: z.string().url().describe("Public URL (mp.weixin.qq.com article, Chinese/HK web page, or PDF link)"),
+    sources: z.string().default("all").describe("all or comma-separated: hkma, hkma_circulars, sfc, hkex"),
+    lang: z.enum(["en", "zh"]).default("en").describe("Feed language"),
+    limit: z.number().int().min(1).max(50).default(20).describe("Max announcements (1-50)"),
+    keyword: z.string().default("").describe("Optional case-insensitive filter (e.g. stablecoin, RMB, AML, crypto)"),
+  },
+  async ({ sources, lang, limit, keyword }) => {
+    const fn = requirePaidFetch();
+    const qs = new URLSearchParams({
+      sources,
+      lang,
+      limit: String(limit),
+      keyword,
+    });
+    const res = await fn(`${API_BASE}/v1/feeds/hk-reg?${qs.toString()}`, {
+      method: "GET",
+    });
+    const body = await res.json();
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}: ${JSON.stringify(body)}`);
+    }
+    return {
+      content: [{ type: "text", text: JSON.stringify(body, null, 2) }],
+    };
+  }
+);
+
+server.tool(
+  "gatty_raw_extract",
+  "PAID ($0.008 USDC via x402; HTTP 422 failure = $0 charged). Ultra-fast (<2s) anti-bot raw text & metadata scraper for WeChat Official Account articles (mp.weixin.qq.com), China/HK news pages, and PDFs without LLM overhead. Includes 10-minute URL cache.",
+  {
+    url: z.string().url().describe("Public URL (mp.weixin.qq.com article, China/HK web page, or PDF link)"),
   },
   async ({ url }) => {
     const fn = requirePaidFetch();
@@ -72,6 +102,32 @@ server.tool(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ url }),
+    });
+    const body = await res.json();
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}: ${JSON.stringify(body)}`);
+    }
+    return {
+      content: [{ type: "text", text: JSON.stringify(body, null, 2) }],
+    };
+  }
+);
+
+server.tool(
+  "gatty_search_cn",
+  "PAID ($0.01 USDC via x402; 10-min cache, HTTP 422 = $0). Fast bilingual live search for China news, HKEX stocks, HKMA/SFC/CSRC/PBOC policy, Asian crypto rules, DeepSeek/Alibaba/Tencent tech (zero LLM, 1-2s).",
+  {
+    query: z.string().min(2).describe("English or Chinese search query"),
+    scope: z.enum(["all", "regulatory", "finance", "tech"]).default("all").describe("Domain focus"),
+    time_range: z.enum(["", "day", "week", "month", "year"]).default("").describe("Optional recency window"),
+    max_results: z.number().int().min(1).max(10).default(8).describe("Max results (1-10)"),
+  },
+  async ({ query, scope, time_range, max_results }) => {
+    const fn = requirePaidFetch();
+    const res = await fn(`${API_BASE}/v1/search/cn`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query, scope, time_range, max_results }),
     });
     const body = await res.json();
     if (!res.ok) {

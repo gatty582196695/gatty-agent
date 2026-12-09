@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.gatty582196695/gatty-agent",
-  "title": "GattyAgent — WeChat, Chinese PDF OCR & Fact-Check (x402)",
-  "description": "x402 Base USDC API ($0.008+): WeChat extractor, scanned Chinese PDF OCR, fact-check & research.",
+  "title": "GattyAgent — HK Regulatory, WeChat, PDF OCR & China Search",
+  "description": "x402 Base USDC API ($0.005+): HKMA/SFC/HKEX feeds, WeChat scraper, China search, PDF OCR & research.",
   "websiteUrl": "https://api.gattycheng.cloud",
   "repository": {
     "url": "https://github.com/gatty582196695/gatty-agent",
@@ -10,7 +10,7 @@
     "id": "1488335372",
     "subfolder": "mcp"
   },
-  "version": "1.1.0",
+  "version": "1.2.0",
   "remotes": [
     {
       "type": "streamable-http",

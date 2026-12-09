@@ -48,17 +48,18 @@ const mode = argValue("--mode", "402");
 async function test402Challenge() {
   console.log(`Testing unauthenticated x402 challenges against ${API_BASE} ...\n`);
   const checks = [
-    ["POST /v1/wechat/raw", "/v1/wechat/raw", { url: "https://example.com" }],
-    ["POST /v1/extract", "/v1/extract", { url: "https://example.com" }],
-    ["POST /v1/factcheck", "/v1/factcheck", { claim: "Bitcoin exists since 2009" }],
-    ["POST /v1/research/deep", "/v1/research/deep", { topic: "Hong Kong stablecoin rules" }],
+    ["GET /v1/feeds/hk-reg", "GET", "/v1/feeds/hk-reg?lang=en&limit=5", null],
+    ["POST /v1/wechat/raw", "POST", "/v1/wechat/raw", { url: "https://example.com" }],
+    ["POST /v1/search/cn", "POST", "/v1/search/cn", { query: "HKMA stablecoin" }],
+    ["POST /v1/extract", "POST", "/v1/extract", { url: "https://example.com" }],
+    ["POST /v1/factcheck", "POST", "/v1/factcheck", { claim: "Bitcoin exists since 2009" }],
+    ["POST /v1/research/deep", "POST", "/v1/research/deep", { topic: "Hong Kong stablecoin rules" }],
   ];
-  for (const [label, p, body] of checks) {
-    const res = await fetch(`${API_BASE}${p}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+  for (const [label, method, p, body] of checks) {
+    const opts = method === "GET"
+      ? { method: "GET" }
+      : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+    const res = await fetch(`${API_BASE}${p}`, opts);
     const reqHeader = res.headers.get("payment-required");
     let decoded = null;
     if (reqHeader) {
@@ -99,12 +100,23 @@ async function runPaidCall() {
   console.log(`Buyer wallet: ${signer.address}`);
   console.log(`Target API:   ${API_BASE}`);
 
+  let method = "POST";
   let url = "";
   let body = {};
-  if (mode === "raw") {
+  if (mode === "hkreg") {
+    method = "GET";
+    url = `${API_BASE}/v1/feeds/hk-reg?lang=en&limit=10`;
+  } else if (mode === "raw") {
     url = `${API_BASE}/v1/wechat/raw`;
     body = {
       url: argValue("--url", "https://www.hkma.gov.hk/eng/news-and-media/press-releases/"),
+    };
+  } else if (mode === "search") {
+    url = `${API_BASE}/v1/search/cn`;
+    body = {
+      query: argValue("--query", "HKMA stablecoin issuer licensing"),
+      scope: "regulatory",
+      max_results: 6,
     };
   } else if (mode === "extract") {
     url = `${API_BASE}/v1/extract`;
@@ -132,16 +144,15 @@ async function runPaidCall() {
       lang: "en",
     };
   } else {
-    console.error("Unknown --mode. Use: 402 | raw | extract | factcheck | deep");
+    console.error("Unknown --mode. Use: 402 | hkreg | raw | search | extract | factcheck | deep");
     process.exit(1);
   }
 
-  console.log(`\nSending paid x402 POST ${url} ...`);
-  const res = await fetchWithPayment(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  console.log(`\nSending paid x402 ${method} ${url} ...`);
+  const fetchOpts = method === "GET"
+    ? { method: "GET" }
+    : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const res = await fetchWithPayment(url, fetchOpts);
   const payResp =
     res.headers.get("payment-response") || res.headers.get("x-payment-response");
   console.log("HTTP Status:", res.status);

@@ -43,7 +43,9 @@ class Settings:
     cdp_api_key_secret: str = os.getenv("CDP_API_KEY_SECRET", "").strip()
 
     # Pricing (USD / USDC)
+    price_hk_reg_usd: str = os.getenv("PRICE_HK_REG_USD", "0.005").strip()
     price_raw_usd: str = os.getenv("PRICE_RAW_USD", "0.008").strip()
+    price_search_cn_usd: str = os.getenv("PRICE_SEARCH_CN_USD", "0.01").strip()
     price_extract_usd: str = os.getenv("PRICE_EXTRACT_USD", "0.03").strip()
     price_factcheck_usd: str = os.getenv("PRICE_FACTCHECK_USD", "0.10").strip()
     price_deep_research_usd: str = os.getenv("PRICE_DEEP_RESEARCH_USD", "0.50").strip()

@@ -1,8 +1,44 @@
 from __future__ import annotations
 
 SAMPLES = {
-    "description": "Free real-schema preview payloads for all 4 GattyAgent x402 endpoints so AI agents and developers can inspect exact output contracts before paying. Extraction failures return HTTP 422 with zero USDC settled.",
+    "description": "Free real-schema preview payloads for all 6 GattyAgent x402 endpoints so AI agents and developers can inspect exact output contracts before paying. Failures return HTTP 422 with zero USDC settled.",
     "endpoints": {
+        "GET /v1/feeds/hk-reg": {
+            "price_usd": "$0.005",
+            "sample_request": {
+                "query_params": "sources=all&lang=en&limit=10&keyword=",
+            },
+            "sample_response": {
+                "sources": ["hkma", "hkma_circulars", "sfc", "hkex"],
+                "lang": "en",
+                "keyword": "",
+                "count": 2,
+                "items": [
+                    {
+                        "regulator": "HKMA",
+                        "feed_type": "circular",
+                        "source_key": "hkma_circulars",
+                        "title": "Circular on Offshore RMB 7-day Liquidity Tender Facility",
+                        "url": "https://brdr.hkma.gov.hk/eng/doc-ldg/current/20261202-2-EN",
+                        "published_at": "2026-12-07T00:00:00+08:00",
+                        "summary": "HKMA operational circular detailing offshore RMB liquidity tender rules.",
+                    },
+                    {
+                        "regulator": "HKEX",
+                        "feed_type": "news_release",
+                        "source_key": "hkex",
+                        "title": "HKEX to Launch RMB Gold Futures with Shanghai Gold Exchange",
+                        "url": "https://www.hkex.com.hk/News/News-Release/2026/261207news?sc_lang=en",
+                        "published_at": "2026-12-07T15:44:00+08:00",
+                        "summary": "HKEX announces launch of physically settled RMB gold futures.",
+                    },
+                ],
+                "cached": False,
+                "cache_ttl_seconds": 600,
+                "next_step_hint": "Pass any item url to POST /v1/wechat/raw ($0.008) for raw full text or POST /v1/extract ($0.03) for structured intelligence & scanned PDF Vision OCR.",
+                "elapsed_seconds": 0.48,
+            },
+        },
         "POST /v1/wechat/raw": {
             "price_usd": "$0.008",
             "sample_request": {
@@ -19,6 +55,37 @@ SAMPLES = {
                 "char_count": 3840,
                 "cached": False,
                 "elapsed_seconds": 0.92,
+            },
+        },
+        "POST /v1/search/cn": {
+            "price_usd": "$0.01",
+            "sample_request": {
+                "query": "HKMA stablecoin issuer licensing rules",
+                "scope": "regulatory",
+                "time_range": "month",
+                "max_results": 6,
+            },
+            "sample_response": {
+                "query": "HKMA stablecoin issuer licensing rules",
+                "effective_query": "HKMA stablecoin issuer licensing rules",
+                "scope": "regulatory",
+                "time_range": "month",
+                "count": 2,
+                "results": [
+                    {
+                        "rank": 1,
+                        "title": "HKMA Regulatory Regime for Stablecoin Issuers",
+                        "url": "https://www.hkma.gov.hk/eng/key-functions/international-financial-centre/stablecoin-issuers/",
+                        "domain": "hkma.gov.hk",
+                        "published_date": "2026-11-18",
+                        "snippet": "Overview of Hong Kong's statutory licensing regime for fiat-referenced stablecoin issuers...",
+                        "score": 0.9412,
+                    }
+                ],
+                "cached": False,
+                "cache_ttl_seconds": 600,
+                "next_step_hint": "Pass any result url to POST /v1/wechat/raw ($0.008) for raw full text or POST /v1/extract ($0.03) for structured intelligence & scanned PDF Vision OCR.",
+                "elapsed_seconds": 1.18,
             },
         },
         "POST /v1/extract": {
