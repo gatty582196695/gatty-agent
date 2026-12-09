@@ -5,6 +5,7 @@
 [![Remote MCP](https://img.shields.io/badge/Remote%20MCP-Streamable%20HTTP-6366f1)](https://api.gattycheng.cloud/mcp)
 [![A2A Agent Card](https://img.shields.io/badge/A2A-Agent%20Card-f59e0b)](https://api.gattycheng.cloud/.well-known/agent.json)
 [![Glama MCP Server](https://glama.ai/mcp/servers/gatty582196695/gatty-agent/badges/score.svg)](https://glama.ai/mcp/servers/gatty582196695/gatty-agent)
+[![Glama MCP Connector](https://glama.ai/mcp/connectors/io.github.gatty582196695/gatty-agent/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.gatty582196695/gatty-agent)
 
 **Live API Portal:** https://api.gattycheng.cloud  
 **Remote MCP (Zero Install):** `https://api.gattycheng.cloud/mcp` (Streamable HTTP)  
