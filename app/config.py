@@ -65,6 +65,14 @@ class Settings:
         "yes",
         "on",
     )
+    test_buyer_addresses: str = os.getenv(
+        "TEST_BUYER_ADDRESSES",
+        "0xd8Ae9fdb488DAae1D772C163f78686c07c8d28C8",
+    ).strip()
+
+    @property
+    def test_buyer_set(self) -> set[str]:
+        return {a.lower() for a in _parse_pool(self.test_buyer_addresses)}
 
     # Upstream LLM (strictly rate-limited so shared accounts never impact external services)
     llm_base_url: str = os.getenv("LLM_BASE_URL", "https://aiping.cn/api/v1").strip()

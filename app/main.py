@@ -4,7 +4,7 @@ import os
 import time
 from typing import Any, Literal, Optional
 
-from fastapi import FastAPI, Header, HTTPException, Query, status
+from fastapi import FastAPI, Header, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
@@ -20,7 +20,7 @@ from x402.http.types import RouteConfig
 from x402.mechanisms.evm.exact import ExactEvmServerScheme
 from x402.server import x402ResourceServer
 
-from .alerts import alerts
+from .alerts import alerts, extract_request_meta
 from .config import settings
 from .engine import (
     run_extract,
@@ -1187,6 +1187,7 @@ No API keys, no signup, no subscriptions. Pay per call in USDC via standard HTTP
 # ------------------------------------------------------------------ Paid x402 Endpoints
 @app.get("/v1/feeds/hk-reg", tags=["Paid x402 Endpoints"])
 def hk_reg_feed_endpoint(
+    request: Request,
     sources: str = Query(default="all", description="all or comma-separated subset of: hkma, hkma_circulars, sfc, hkex"),
     lang: Literal["en", "zh"] = Query(default="en", description="Feed language ('en' or 'zh')"),
     limit: int = Query(default=20, ge=1, le=50, description="Maximum number of announcements (1-50)"),
@@ -1194,24 +1195,27 @@ def hk_reg_feed_endpoint(
 ) -> dict[str, Any]:
     """$0.005 USDC — Live Hong Kong regulatory feed (HKMA press & circulars, SFC, HKEX) in EN/ZH with 10-min cache (422 = zero charge)."""
     t0 = time.time()
+    meta = extract_request_meta(request)
+    psummary = f"sources={sources}, lang={lang}, limit={limit}" + (f", kw={keyword}" if keyword else "")
     try:
         res = run_hk_reg_feed(sources=sources, lang=lang, limit=limit, keyword=keyword)
         elapsed = time.time() - t0
         sla_metrics.record("GET /v1/feeds/hk-reg", ok=True, latency_ms=elapsed * 1000.0, cached=bool(res.get("cached")), status_code=200)
-        alerts.notify_revenue("GET /v1/feeds/hk-reg", price_usd=PRICE_HK_REG, elapsed_seconds=elapsed, cached=bool(res.get("cached")))
+        alerts.notify_revenue("GET /v1/feeds/hk-reg", price_usd=PRICE_HK_REG, elapsed_seconds=elapsed, cached=bool(res.get("cached")), req_meta=meta, params_summary=psummary)
         return res
     except ValueError as exc:
         sla_metrics.record("GET /v1/feeds/hk-reg", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=422)
-        alerts.notify_endpoint_error("GET /v1/feeds/hk-reg", status_code=422, detail=str(exc))
+        alerts.notify_endpoint_error("GET /v1/feeds/hk-reg", status_code=422, detail=str(exc), req_meta=meta, params_summary=psummary)
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
     except Exception as exc:
         sla_metrics.record("GET /v1/feeds/hk-reg", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=502)
-        alerts.notify_endpoint_error("GET /v1/feeds/hk-reg", status_code=502, detail=str(exc))
+        alerts.notify_endpoint_error("GET /v1/feeds/hk-reg", status_code=502, detail=str(exc), req_meta=meta, params_summary=psummary)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Hong Kong regulatory feed error: {exc}")
 
 
 @app.get("/v1/hk/sfc-crypto", tags=["Paid x402 Endpoints"])
 def sfc_crypto_endpoint(
+    request: Request,
     query: str = Query(default="", max_length=120, description="Optional exchange/company/domain lookup (e.g. OSL, HashKey, Hyperliquid, BTCC)"),
     category: Literal["all", "licensed", "applicants", "closing_down", "removed", "suspicious"] = Query(
         default="all",
@@ -1220,44 +1224,49 @@ def sfc_crypto_endpoint(
 ) -> dict[str, Any]:
     """$0.008 USDC — Official Hong Kong SFC Virtual Asset Trading Platform (VATP) compliance & suspicious blacklist check (422 = zero charge)."""
     t0 = time.time()
+    meta = extract_request_meta(request)
+    psummary = f"query={query or '(list)'}, category={category}"
     try:
         res = run_sfc_crypto(query=query, category=category)
         elapsed = time.time() - t0
         sla_metrics.record("GET /v1/hk/sfc-crypto", ok=True, latency_ms=elapsed * 1000.0, cached=bool(res.get("cached")), status_code=200)
-        alerts.notify_revenue("GET /v1/hk/sfc-crypto", price_usd=PRICE_SFC_CRYPTO, elapsed_seconds=elapsed, cached=bool(res.get("cached")))
+        alerts.notify_revenue("GET /v1/hk/sfc-crypto", price_usd=PRICE_SFC_CRYPTO, elapsed_seconds=elapsed, cached=bool(res.get("cached")), req_meta=meta, params_summary=psummary)
         return res
     except ValueError as exc:
         sla_metrics.record("GET /v1/hk/sfc-crypto", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=422)
-        alerts.notify_endpoint_error("GET /v1/hk/sfc-crypto", status_code=422, detail=str(exc))
+        alerts.notify_endpoint_error("GET /v1/hk/sfc-crypto", status_code=422, detail=str(exc), req_meta=meta, params_summary=psummary)
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
     except Exception as exc:
         sla_metrics.record("GET /v1/hk/sfc-crypto", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=502)
-        alerts.notify_endpoint_error("GET /v1/hk/sfc-crypto", status_code=502, detail=str(exc))
+        alerts.notify_endpoint_error("GET /v1/hk/sfc-crypto", status_code=502, detail=str(exc), req_meta=meta, params_summary=psummary)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"SFC crypto registry upstream error: {exc}")
 
 
 @app.post("/v1/wechat/raw", tags=["Paid x402 Endpoints"])
-def raw_extract_endpoint(req: RawExtractRequest) -> dict[str, Any]:
+def raw_extract_endpoint(req: RawExtractRequest, request: Request) -> dict[str, Any]:
     """$0.008 USDC — Anti-bot raw scraper for WeChat (mp.weixin.qq.com), China/HK web & PDFs + optional embedded WeChat image OCR (422 = zero charge)."""
     t0 = time.time()
+    meta = extract_request_meta(request)
+    psummary = f"url={req.url[:110]}, ocr_images={req.ocr_images}"
     try:
         res = run_raw_extract(req.url, ocr_images=req.ocr_images)
         elapsed = time.time() - t0
         sla_metrics.record("POST /v1/wechat/raw", ok=True, latency_ms=elapsed * 1000.0, cached=bool(res.get("cached")), status_code=200)
-        alerts.notify_revenue("POST /v1/wechat/raw", price_usd=PRICE_RAW, elapsed_seconds=elapsed, cached=bool(res.get("cached")))
+        alerts.notify_revenue("POST /v1/wechat/raw", price_usd=PRICE_RAW, elapsed_seconds=elapsed, cached=bool(res.get("cached")), req_meta=meta, params_summary=psummary)
         return res
     except ValueError as exc:
         sla_metrics.record("POST /v1/wechat/raw", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=422)
-        alerts.notify_endpoint_error("POST /v1/wechat/raw", status_code=422, detail=str(exc))
+        alerts.notify_endpoint_error("POST /v1/wechat/raw", status_code=422, detail=str(exc), req_meta=meta, params_summary=psummary)
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
     except Exception as exc:
         sla_metrics.record("POST /v1/wechat/raw", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=502)
-        alerts.notify_endpoint_error("POST /v1/wechat/raw", status_code=502, detail=str(exc))
+        alerts.notify_endpoint_error("POST /v1/wechat/raw", status_code=502, detail=str(exc), req_meta=meta, params_summary=psummary)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Raw extraction upstream error: {exc}")
 
 
 @app.get("/v1/hkex/filings", tags=["Paid x402 Endpoints"])
 def hkex_filings_endpoint(
+    request: Request,
     stock: str = Query(..., min_length=1, max_length=80, description="HKEX stock code (e.g. 0700, 9988, 00700.HK) or English company name (e.g. TENCENT)"),
     days: int = Query(default=90, ge=1, le=365, description="Lookback window in days (1-365)"),
     limit: int = Query(default=15, ge=1, le=50, description="Max filings to return (1-50)"),
@@ -1266,106 +1275,117 @@ def hkex_filings_endpoint(
 ) -> dict[str, Any]:
     """$0.01 USDC — Official HKEXnews (披露易) Hong Kong listed company filings & direct PDF links (10-min cache, 422 = zero charge)."""
     t0 = time.time()
+    meta = extract_request_meta(request)
+    psummary = f"stock={stock}, days={days}, lang={lang}" + (f", kw={keyword}" if keyword else "")
     try:
         res = run_hkex_filings(stock=stock, days=days, limit=limit, keyword=keyword, lang=lang)
         elapsed = time.time() - t0
         sla_metrics.record("GET /v1/hkex/filings", ok=True, latency_ms=elapsed * 1000.0, cached=bool(res.get("cached")), status_code=200)
-        alerts.notify_revenue("GET /v1/hkex/filings", price_usd=PRICE_HKEX, elapsed_seconds=elapsed, cached=bool(res.get("cached")))
+        alerts.notify_revenue("GET /v1/hkex/filings", price_usd=PRICE_HKEX, elapsed_seconds=elapsed, cached=bool(res.get("cached")), req_meta=meta, params_summary=psummary)
         return res
     except ValueError as exc:
         sla_metrics.record("GET /v1/hkex/filings", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=422)
-        alerts.notify_endpoint_error("GET /v1/hkex/filings", status_code=422, detail=str(exc))
+        alerts.notify_endpoint_error("GET /v1/hkex/filings", status_code=422, detail=str(exc), req_meta=meta, params_summary=psummary)
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
     except Exception as exc:
         sla_metrics.record("GET /v1/hkex/filings", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=502)
-        alerts.notify_endpoint_error("GET /v1/hkex/filings", status_code=502, detail=str(exc))
+        alerts.notify_endpoint_error("GET /v1/hkex/filings", status_code=502, detail=str(exc), req_meta=meta, params_summary=psummary)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"HKEXnews upstream error: {exc}")
 
 
 @app.post("/v1/search/cn", tags=["Paid x402 Endpoints"])
-def search_cn_endpoint(req: SearchCnRequest) -> dict[str, Any]:
+def search_cn_endpoint(req: SearchCnRequest, request: Request) -> dict[str, Any]:
     """$0.01 USDC — True bilingual EN+ZH Greater China & Hong Kong live search (10-min cache, 422 = zero charge)."""
     t0 = time.time()
+    meta = extract_request_meta(request)
+    psummary = f"query={req.query[:100]}, scope={req.scope}"
     try:
         res = run_search_cn(req.query, scope=req.scope, time_range=req.time_range, max_results=req.max_results)
         elapsed = time.time() - t0
         sla_metrics.record("POST /v1/search/cn", ok=True, latency_ms=elapsed * 1000.0, cached=bool(res.get("cached")), status_code=200)
-        alerts.notify_revenue("POST /v1/search/cn", price_usd=PRICE_SEARCH_CN, elapsed_seconds=elapsed, cached=bool(res.get("cached")))
+        alerts.notify_revenue("POST /v1/search/cn", price_usd=PRICE_SEARCH_CN, elapsed_seconds=elapsed, cached=bool(res.get("cached")), req_meta=meta, params_summary=psummary)
         return res
     except ValueError as exc:
         sla_metrics.record("POST /v1/search/cn", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=422)
-        alerts.notify_endpoint_error("POST /v1/search/cn", status_code=422, detail=str(exc))
+        alerts.notify_endpoint_error("POST /v1/search/cn", status_code=422, detail=str(exc), req_meta=meta, params_summary=psummary)
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
     except Exception as exc:
         sla_metrics.record("POST /v1/search/cn", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=502)
-        alerts.notify_endpoint_error("POST /v1/search/cn", status_code=502, detail=str(exc))
+        alerts.notify_endpoint_error("POST /v1/search/cn", status_code=502, detail=str(exc), req_meta=meta, params_summary=psummary)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Search upstream error: {exc}")
 
 
 @app.get("/v1/search/cn", tags=["Paid x402 Endpoints"])
 def search_cn_get_endpoint(
+    request: Request,
     query: str = Query(..., min_length=2, max_length=300, description="English or Chinese search query"),
     scope: Literal["all", "regulatory", "finance", "tech"] = Query(default="all"),
     time_range: Literal["", "day", "week", "month", "year"] = Query(default=""),
     max_results: int = Query(default=8, ge=1, le=10),
 ) -> dict[str, Any]:
     """$0.01 USDC — GET alias for true bilingual EN+ZH Greater China & Hong Kong live search (422 = zero charge)."""
-    return search_cn_endpoint(SearchCnRequest(query=query, scope=scope, time_range=time_range, max_results=max_results))
+    return search_cn_endpoint(SearchCnRequest(query=query, scope=scope, time_range=time_range, max_results=max_results), request)
 
 
 @app.post("/v1/ocr/pdf", tags=["Paid x402 Endpoints"])
-def ocr_pdf_endpoint(req: OcrPdfRequest) -> dict[str, Any]:
+def ocr_pdf_endpoint(req: OcrPdfRequest, request: Request) -> dict[str, Any]:
     """$0.015 USDC — Pure scanned Chinese/English/table PDF -> clean Markdown OCR (no LLM summary markup, 10-min cache, 422 = zero charge)."""
     t0 = time.time()
+    meta = extract_request_meta(request)
+    psummary = f"url={req.url[:100]}, pages={req.max_pages}, vision={req.force_vision}"
     try:
         res = run_ocr_pdf(req.url, max_pages=req.max_pages, force_vision=req.force_vision)
         elapsed = time.time() - t0
         sla_metrics.record("POST /v1/ocr/pdf", ok=True, latency_ms=elapsed * 1000.0, cached=bool(res.get("cached")), status_code=200)
-        alerts.notify_revenue("POST /v1/ocr/pdf", price_usd=PRICE_OCR_PDF, elapsed_seconds=elapsed, cached=bool(res.get("cached")))
+        alerts.notify_revenue("POST /v1/ocr/pdf", price_usd=PRICE_OCR_PDF, elapsed_seconds=elapsed, cached=bool(res.get("cached")), req_meta=meta, params_summary=psummary)
         return res
     except ValueError as exc:
         sla_metrics.record("POST /v1/ocr/pdf", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=422)
-        alerts.notify_endpoint_error("POST /v1/ocr/pdf", status_code=422, detail=str(exc))
+        alerts.notify_endpoint_error("POST /v1/ocr/pdf", status_code=422, detail=str(exc), req_meta=meta, params_summary=psummary)
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
     except Exception as exc:
         sla_metrics.record("POST /v1/ocr/pdf", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=502)
-        alerts.notify_endpoint_error("POST /v1/ocr/pdf", status_code=502, detail=str(exc))
+        alerts.notify_endpoint_error("POST /v1/ocr/pdf", status_code=502, detail=str(exc), req_meta=meta, params_summary=psummary)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"PDF OCR upstream error: {exc}")
 
 
 @app.post("/v1/extract", tags=["Paid x402 Endpoints"])
-def extract_endpoint(req: ExtractRequest) -> dict[str, Any]:
+def extract_endpoint(req: ExtractRequest, request: Request) -> dict[str, Any]:
     """$0.03 USDC — Extract WeChat articles, scanned/text PDFs (Vision OCR), or China/HK web pages into structured JSON (10-min cache, 422 = zero charge)."""
     t0 = time.time()
+    meta = extract_request_meta(request)
+    psummary = f"url={req.url[:110]}, lang={req.lang}"
     try:
         res = run_extract(req.url, lang=req.lang, include_markdown=req.include_markdown)
         elapsed = time.time() - t0
         sla_metrics.record("POST /v1/extract", ok=True, latency_ms=elapsed * 1000.0, cached=bool(res.get("cached")), status_code=200)
-        alerts.notify_revenue("POST /v1/extract", price_usd=PRICE_EXTRACT, elapsed_seconds=elapsed, cached=bool(res.get("cached")))
+        alerts.notify_revenue("POST /v1/extract", price_usd=PRICE_EXTRACT, elapsed_seconds=elapsed, cached=bool(res.get("cached")), req_meta=meta, params_summary=psummary)
         return res
     except ValueError as exc:
         sla_metrics.record("POST /v1/extract", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=422)
-        alerts.notify_endpoint_error("POST /v1/extract", status_code=422, detail=str(exc))
+        alerts.notify_endpoint_error("POST /v1/extract", status_code=422, detail=str(exc), req_meta=meta, params_summary=psummary)
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
     except Exception as exc:
         sla_metrics.record("POST /v1/extract", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=502)
-        alerts.notify_endpoint_error("POST /v1/extract", status_code=502, detail=str(exc))
+        alerts.notify_endpoint_error("POST /v1/extract", status_code=502, detail=str(exc), req_meta=meta, params_summary=psummary)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Extraction upstream error: {exc}")
 
 
 @app.post("/v1/factcheck", tags=["Paid x402 Endpoints"])
-def factcheck_endpoint(req: FactCheckRequest) -> dict[str, Any]:
+def factcheck_endpoint(req: FactCheckRequest, request: Request) -> dict[str, Any]:
     """$0.10 USDC — Multi-source bilingual fact-checking with strict verdict and cited URLs."""
     t0 = time.time()
+    meta = extract_request_meta(request)
+    psummary = f"claim={req.claim[:110]}, lang={req.lang}"
     try:
         res = run_factcheck(req.claim, context=req.context, lang=req.lang, time_range=req.time_range)
         elapsed = time.time() - t0
         sla_metrics.record("POST /v1/factcheck", ok=True, latency_ms=elapsed * 1000.0, status_code=200)
-        alerts.notify_revenue("POST /v1/factcheck", price_usd=PRICE_FACTCHECK, elapsed_seconds=elapsed, cached=False)
+        alerts.notify_revenue("POST /v1/factcheck", price_usd=PRICE_FACTCHECK, elapsed_seconds=elapsed, cached=False, req_meta=meta, params_summary=psummary)
         return res
     except Exception as exc:
         sla_metrics.record("POST /v1/factcheck", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=502)
-        alerts.notify_endpoint_error("POST /v1/factcheck", status_code=502, detail=str(exc))
+        alerts.notify_endpoint_error("POST /v1/factcheck", status_code=502, detail=str(exc), req_meta=meta, params_summary=psummary)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Fact-check upstream error: {exc}")
 
 
@@ -1374,18 +1394,20 @@ def factcheck_endpoint(req: FactCheckRequest) -> dict[str, Any]:
     status_code=status.HTTP_202_ACCEPTED,
     tags=["Paid x402 Endpoints"],
 )
-def deep_research_endpoint(req: DeepResearchRequest):
+def deep_research_endpoint(req: DeepResearchRequest, request: Request):
     """$0.50 USDC — Launch async multi-angle deep research dossier; poll /v1/jobs/{job_id} for free."""
     t0 = time.time()
+    meta = extract_request_meta(request)
+    psummary = f"topic={req.topic[:110]}, lang={req.lang}"
     try:
         data = submit_deep_research(req.topic, focus=req.focus, lang=req.lang)
         elapsed = time.time() - t0
         sla_metrics.record("POST /v1/research/deep", ok=True, latency_ms=elapsed * 1000.0, status_code=202)
-        alerts.notify_revenue("POST /v1/research/deep", price_usd=PRICE_DEEP, elapsed_seconds=elapsed, cached=False)
+        alerts.notify_revenue("POST /v1/research/deep", price_usd=PRICE_DEEP, elapsed_seconds=elapsed, cached=False, req_meta=meta, params_summary=psummary)
         return JSONResponse(status_code=status.HTTP_202_ACCEPTED, content=data)
     except Exception as exc:
         sla_metrics.record("POST /v1/research/deep", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=500)
-        alerts.notify_endpoint_error("POST /v1/research/deep", status_code=500, detail=str(exc))
+        alerts.notify_endpoint_error("POST /v1/research/deep", status_code=500, detail=str(exc), req_meta=meta, params_summary=psummary)
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to enqueue deep research job: {exc}")
 
 
