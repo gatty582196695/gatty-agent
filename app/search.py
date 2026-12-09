@@ -8,6 +8,7 @@ from typing import Any
 
 import requests
 
+from .alerts import alerts
 from .config import settings
 from .extractor import extract_url
 
@@ -63,18 +64,26 @@ def tavily_search(
                             "score": float(it.get("score") or 0.0),
                         }
                     )
+                alerts.mark_upstream_ok("tavily")
                 return out
             if r.status_code in (401, 403):
                 _DOWN[key] = time.time() + 86400
                 last_err = f"Tavily auth error HTTP {r.status_code}"
+                alerts.notify_upstream_issue("tavily", severity="auth_error", detail=last_err)
             elif r.status_code in (402, 429):
                 _DOWN[key] = time.time() + (12 * 3600 if r.status_code == 402 else 120)
                 last_err = f"Tavily quota/rate HTTP {r.status_code}"
+                alerts.notify_upstream_issue(
+                    "tavily",
+                    severity="quota_exhausted" if r.status_code == 402 else "rate_limited",
+                    detail=last_err,
+                )
             else:
                 last_err = f"Tavily HTTP {r.status_code}"
         except Exception as exc:
             last_err = str(exc)
 
+    alerts.notify_upstream_issue("tavily", severity="all_keys_failed", detail=last_err)
     raise RuntimeError(f"Tavily search unavailable: {last_err}")
 
 

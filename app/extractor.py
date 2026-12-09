@@ -14,6 +14,7 @@ from typing import Any
 import pymupdf as fitz  # PyMuPDF
 import requests
 
+from .alerts import alerts
 from .config import settings
 from .llm import vision_transcribe_pdf_pages
 
@@ -189,7 +190,11 @@ def _jina_fallback(url: str, timeout: int = 25) -> dict[str, Any]:
             f"https://r.jina.ai/{url}", headers=headers, timeout=timeout
         )
         if r.status_code != 200:
+            if r.status_code in (401, 402, 403, 429):
+                sev = "quota_exhausted" if r.status_code == 402 else ("rate_limited" if r.status_code == 429 else "auth_error")
+                alerts.notify_upstream_issue("jina", severity=sev, detail=f"Jina HTTP {r.status_code}")
             return {"ok": False, "error": f"Jina HTTP {r.status_code}"}
+        alerts.mark_upstream_ok("jina")
         if "application/json" in (r.headers.get("Content-Type") or ""):
             payload = r.json()
             data = payload.get("data") or payload

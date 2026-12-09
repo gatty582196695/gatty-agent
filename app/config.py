@@ -53,6 +53,16 @@ class Settings:
     # Caching
     cache_ttl_seconds: int = int(os.getenv("CACHE_TTL_SECONDS", "600"))
 
+    # Alerting (PushPlus WeChat notifications)
+    pushplus_token: str = os.getenv("PUSHPLUS_TOKEN", "").strip()
+    alert_dedup_seconds: int = int(os.getenv("ALERT_DEDUP_SECONDS", "900"))
+    alert_on_revenue: bool = os.getenv("ALERT_ON_REVENUE", "true").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    )
+
     # Upstream LLM (strictly rate-limited so shared accounts never impact external services)
     llm_base_url: str = os.getenv("LLM_BASE_URL", "https://aiping.cn/api/v1").strip()
     llm_model: str = os.getenv("LLM_MODEL", "DeepSeek-V4.1-Flash-1017").strip()

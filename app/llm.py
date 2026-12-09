@@ -9,6 +9,7 @@ from typing import Any, Optional
 
 from openai import OpenAI
 
+from .alerts import alerts
 from .config import settings
 
 
@@ -127,18 +128,26 @@ def chat_text(
                 raise RuntimeError(
                     f"Empty content (finish_reason={resp.choices[0].finish_reason}, reasoning_len={len(reasoning)})"
                 )
+            alerts.mark_upstream_ok("llm")
             return content
         except Exception as exc:
             last_err = exc
             err_s = str(exc)
-            if "429" in err_s or "rate" in err_s.lower():
+            err_low = err_s.lower()
+            if "402" in err_s or "insufficient" in err_low or "balance" in err_low or "quota" in err_low:
+                _mark_down(key, 600.0)
+                alerts.notify_upstream_issue("llm", severity="quota_exhausted", detail=err_s)
+            elif "429" in err_s or "rate" in err_low:
                 _mark_down(key, 45.0)
+                alerts.notify_upstream_issue("llm", severity="rate_limited", detail=err_s)
             elif "401" in err_s or "403" in err_s:
                 _mark_down(key, 600.0)
+                alerts.notify_upstream_issue("llm", severity="auth_error", detail=err_s)
             elif "Empty content" not in err_s:
                 _mark_down(key, 15.0)
             continue
 
+    alerts.notify_upstream_issue("llm", severity="all_keys_failed", detail=str(last_err))
     raise RuntimeError(f"All LLM keys failed: {last_err}")
 
 

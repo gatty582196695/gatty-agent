@@ -6,7 +6,7 @@ from typing import Any, Literal, Optional
 
 from fastapi import FastAPI, Header, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
 
 from x402.extensions.bazaar import (
@@ -20,6 +20,7 @@ from x402.http.types import RouteConfig
 from x402.mechanisms.evm.exact import ExactEvmServerScheme
 from x402.server import x402ResourceServer
 
+from .alerts import alerts
 from .config import settings
 from .engine import (
     run_extract,
@@ -549,11 +550,31 @@ app.add_middleware(
 
 
 # ------------------------------------------------------------------ Free Discovery, Crawler & Docs Endpoints
+_FAVICON_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+    '<rect width="64" height="64" rx="14" fill="#080c14"/>'
+    '<rect x="3" y="3" width="58" height="58" rx="12" fill="none" stroke="#38bdf8" stroke-width="3"/>'
+    '<text x="32" y="43" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" '
+    'font-size="34" font-weight="800" fill="#38bdf8">G</text>'
+    '</svg>'
+)
+
+
 @app.get("/", include_in_schema=False)
 def landing_page():
     return FileResponse(
         os.path.join(STATIC_DIR, "index.html"),
         headers={"Cache-Control": "no-cache"},
+    )
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+@app.get("/favicon.svg", include_in_schema=False)
+def favicon():
+    return Response(
+        content=_FAVICON_SVG,
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "public, max-age=86400"},
     )
 
 
@@ -622,7 +643,9 @@ def health() -> dict[str, Any]:
             "llm_configured": bool(settings.llm_api_keys),
             "tavily_configured": bool(settings.tavily_api_keys),
             "jina_configured": bool(settings.jina_api_key),
+            "alerts_configured": bool(settings.pushplus_token),
         },
+        "upstream_status": alerts.upstream_snapshot(),
         "pricing_usdc": {
             "GET /v1/feeds/hk-reg": PRICE_HK_REG,
             "POST /v1/wechat/raw": PRICE_RAW,
@@ -1020,12 +1043,19 @@ def hk_reg_feed_endpoint(
             limit=limit,
             keyword=keyword,
         )
+        elapsed = time.time() - t0
         sla_metrics.record(
             "GET /v1/feeds/hk-reg",
             ok=True,
-            latency_ms=(time.time() - t0) * 1000.0,
+            latency_ms=elapsed * 1000.0,
             cached=bool(res.get("cached")),
             status_code=200,
+        )
+        alerts.notify_revenue(
+            "GET /v1/feeds/hk-reg",
+            price_usd=PRICE_HK_REG,
+            elapsed_seconds=elapsed,
+            cached=bool(res.get("cached")),
         )
         return res
     except ValueError as exc:
@@ -1035,6 +1065,7 @@ def hk_reg_feed_endpoint(
             latency_ms=(time.time() - t0) * 1000.0,
             status_code=422,
         )
+        alerts.notify_endpoint_error("GET /v1/feeds/hk-reg", status_code=422, detail=str(exc))
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(exc),
@@ -1046,6 +1077,7 @@ def hk_reg_feed_endpoint(
             latency_ms=(time.time() - t0) * 1000.0,
             status_code=502,
         )
+        alerts.notify_endpoint_error("GET /v1/feeds/hk-reg", status_code=502, detail=str(exc))
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=f"Hong Kong regulatory feed upstream error: {exc}",
@@ -1058,12 +1090,19 @@ def raw_extract_endpoint(req: RawExtractRequest) -> dict[str, Any]:
     t0 = time.time()
     try:
         res = run_raw_extract(req.url)
+        elapsed = time.time() - t0
         sla_metrics.record(
             "POST /v1/wechat/raw",
             ok=True,
-            latency_ms=(time.time() - t0) * 1000.0,
+            latency_ms=elapsed * 1000.0,
             cached=bool(res.get("cached")),
             status_code=200,
+        )
+        alerts.notify_revenue(
+            "POST /v1/wechat/raw",
+            price_usd=PRICE_RAW,
+            elapsed_seconds=elapsed,
+            cached=bool(res.get("cached")),
         )
         return res
     except ValueError as exc:
@@ -1073,6 +1112,7 @@ def raw_extract_endpoint(req: RawExtractRequest) -> dict[str, Any]:
             latency_ms=(time.time() - t0) * 1000.0,
             status_code=422,
         )
+        alerts.notify_endpoint_error("POST /v1/wechat/raw", status_code=422, detail=str(exc))
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(exc),
@@ -1084,6 +1124,7 @@ def raw_extract_endpoint(req: RawExtractRequest) -> dict[str, Any]:
             latency_ms=(time.time() - t0) * 1000.0,
             status_code=502,
         )
+        alerts.notify_endpoint_error("POST /v1/wechat/raw", status_code=502, detail=str(exc))
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=f"Raw extraction upstream error: {exc}",
@@ -1101,12 +1142,19 @@ def search_cn_endpoint(req: SearchCnRequest) -> dict[str, Any]:
             time_range=req.time_range,
             max_results=req.max_results,
         )
+        elapsed = time.time() - t0
         sla_metrics.record(
             "POST /v1/search/cn",
             ok=True,
-            latency_ms=(time.time() - t0) * 1000.0,
+            latency_ms=elapsed * 1000.0,
             cached=bool(res.get("cached")),
             status_code=200,
+        )
+        alerts.notify_revenue(
+            "POST /v1/search/cn",
+            price_usd=PRICE_SEARCH_CN,
+            elapsed_seconds=elapsed,
+            cached=bool(res.get("cached")),
         )
         return res
     except ValueError as exc:
@@ -1116,6 +1164,7 @@ def search_cn_endpoint(req: SearchCnRequest) -> dict[str, Any]:
             latency_ms=(time.time() - t0) * 1000.0,
             status_code=422,
         )
+        alerts.notify_endpoint_error("POST /v1/search/cn", status_code=422, detail=str(exc))
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(exc),
@@ -1127,6 +1176,7 @@ def search_cn_endpoint(req: SearchCnRequest) -> dict[str, Any]:
             latency_ms=(time.time() - t0) * 1000.0,
             status_code=502,
         )
+        alerts.notify_endpoint_error("POST /v1/search/cn", status_code=502, detail=str(exc))
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=f"Search upstream error: {exc}",
@@ -1143,12 +1193,19 @@ def extract_endpoint(req: ExtractRequest) -> dict[str, Any]:
             lang=req.lang,
             include_markdown=req.include_markdown,
         )
+        elapsed = time.time() - t0
         sla_metrics.record(
             "POST /v1/extract",
             ok=True,
-            latency_ms=(time.time() - t0) * 1000.0,
+            latency_ms=elapsed * 1000.0,
             cached=bool(res.get("cached")),
             status_code=200,
+        )
+        alerts.notify_revenue(
+            "POST /v1/extract",
+            price_usd=PRICE_EXTRACT,
+            elapsed_seconds=elapsed,
+            cached=bool(res.get("cached")),
         )
         return res
     except ValueError as exc:
@@ -1158,6 +1215,7 @@ def extract_endpoint(req: ExtractRequest) -> dict[str, Any]:
             latency_ms=(time.time() - t0) * 1000.0,
             status_code=422,
         )
+        alerts.notify_endpoint_error("POST /v1/extract", status_code=422, detail=str(exc))
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(exc),
@@ -1169,6 +1227,7 @@ def extract_endpoint(req: ExtractRequest) -> dict[str, Any]:
             latency_ms=(time.time() - t0) * 1000.0,
             status_code=502,
         )
+        alerts.notify_endpoint_error("POST /v1/extract", status_code=502, detail=str(exc))
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=f"Extraction upstream error: {exc}",
@@ -1186,11 +1245,18 @@ def factcheck_endpoint(req: FactCheckRequest) -> dict[str, Any]:
             lang=req.lang,
             time_range=req.time_range,
         )
+        elapsed = time.time() - t0
         sla_metrics.record(
             "POST /v1/factcheck",
             ok=True,
-            latency_ms=(time.time() - t0) * 1000.0,
+            latency_ms=elapsed * 1000.0,
             status_code=200,
+        )
+        alerts.notify_revenue(
+            "POST /v1/factcheck",
+            price_usd=PRICE_FACTCHECK,
+            elapsed_seconds=elapsed,
+            cached=False,
         )
         return res
     except Exception as exc:
@@ -1200,6 +1266,7 @@ def factcheck_endpoint(req: FactCheckRequest) -> dict[str, Any]:
             latency_ms=(time.time() - t0) * 1000.0,
             status_code=502,
         )
+        alerts.notify_endpoint_error("POST /v1/factcheck", status_code=502, detail=str(exc))
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=f"Fact-check upstream error: {exc}",
@@ -1216,11 +1283,18 @@ def deep_research_endpoint(req: DeepResearchRequest):
     t0 = time.time()
     try:
         data = submit_deep_research(req.topic, focus=req.focus, lang=req.lang)
+        elapsed = time.time() - t0
         sla_metrics.record(
             "POST /v1/research/deep",
             ok=True,
-            latency_ms=(time.time() - t0) * 1000.0,
+            latency_ms=elapsed * 1000.0,
             status_code=202,
+        )
+        alerts.notify_revenue(
+            "POST /v1/research/deep",
+            price_usd=PRICE_DEEP,
+            elapsed_seconds=elapsed,
+            cached=False,
         )
         return JSONResponse(status_code=status.HTTP_202_ACCEPTED, content=data)
     except Exception as exc:
@@ -1230,6 +1304,7 @@ def deep_research_endpoint(req: DeepResearchRequest):
             latency_ms=(time.time() - t0) * 1000.0,
             status_code=500,
         )
+        alerts.notify_endpoint_error("POST /v1/research/deep", status_code=500, detail=str(exc))
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to enqueue deep research job: {exc}",

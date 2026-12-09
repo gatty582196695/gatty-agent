@@ -37,14 +37,16 @@ def _post_json(path: str, payload: dict) -> tuple[int, dict, dict]:
 
 
 def main() -> None:
-    # 1. Crawler discovery files (robots.txt, glama.json, x402-payto.json)
+    # 1. Crawler discovery files (robots.txt, glama.json, x402-payto.json, favicon.ico)
     robots = _get_text("/robots.txt")
     assert "User-agent: *" in robots and "Allow: /" in robots
+    fav = _get_text("/favicon.ico")
+    assert "<svg" in fav
     glama = _get_json("/.well-known/glama.json")
     assert "gatty582196695" in (glama.get("maintainers") or [])
     payto = _get_json("/.well-known/x402-payto.json")
     assert payto.get("payTo", "").lower().startswith("0xe843") and payto.get("x402Version") == 2
-    print("[PASS] /robots.txt, /.well-known/glama.json, /.well-known/x402-payto.json verified")
+    print("[PASS] /robots.txt, /favicon.ico, /.well-known/glama.json, /.well-known/x402-payto.json verified")
 
     # 2. /v1/health + live SLA telemetry
     health = _get_json("/v1/health")
