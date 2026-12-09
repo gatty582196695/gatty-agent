@@ -6,7 +6,10 @@ __pycache__/
 !.env.example
 *.sqlite3
 data/
-mcp/node_modules/
+node_modules/
+examples/**/package-lock.json
+examples/**/seen_filings.json
+examples/**/sfc_compliance_state.json
 mcp/.buyer.env
 .DS_Store
 server/.auth_secret
