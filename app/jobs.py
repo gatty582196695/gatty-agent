@@ -66,6 +66,7 @@ class JobStore:
         focus: str,
         lang: str,
         runner: Callable[[str], None],
+        auto_start: bool = True,
     ) -> dict[str, Any]:
         self.prune_old()
         job_id = "job_" + uuid.uuid4().hex[:16]
@@ -81,13 +82,23 @@ class JobStore:
                 """,
                 (job_id, read_token, topic, focus, lang, now, now),
             )
-        self._executor.submit(runner, job_id)
+        if auto_start:
+            self._executor.submit(runner, job_id)
         return {
             "job_id": job_id,
             "read_token": read_token,
             "status": "queued",
             "created_at": now,
         }
+
+    def start_job(self, job_id: str, runner: Callable[[str], None]) -> None:
+        """Start a queued job's background worker (called strictly after x402 settlement succeeds)."""
+        self._executor.submit(runner, job_id)
+
+    def delete_job(self, job_id: str) -> None:
+        """Remove an unstarted job if x402 settlement failed."""
+        with self._lock, self._conn() as conn:
+            conn.execute("DELETE FROM jobs WHERE job_id=?", (job_id,))
 
     def update_stage(self, job_id: str, status: str, stage: str) -> None:
         with self._lock, self._conn() as conn:

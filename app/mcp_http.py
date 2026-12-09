@@ -8,9 +8,11 @@ import httpx
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
 
+from .alerts import extract_request_meta
 from .config import settings
 from .jobs import job_store
 from .samples import SAMPLES
+from .security import abuse_guard
 from .telemetry import sla_metrics
 
 SUPPORTED_PROTOCOL_VERSIONS = (
@@ -328,6 +330,10 @@ async def _dispatch_paid_tool(
 ) -> dict[str, Any]:
     method, route_path = _PAID_TOOL_ROUTE_MAP[tool_name]
     headers: dict[str, str] = {}
+    for fwd_key in ("cf-connecting-ip", "cf-ipcountry", "x-forwarded-for", "user-agent"):
+        val = request.headers.get(fwd_key)
+        if val:
+            headers[fwd_key] = val
     pay_header = _extract_payment_header(request, params)
     if pay_header:
         headers["PAYMENT-SIGNATURE"] = pay_header
@@ -553,6 +559,18 @@ async def mcp_delete():
 
 @router.post("/mcp")
 async def mcp_post(request: Request):
+    client_ip = extract_request_meta(request).get("client_ip", "unknown")
+    if not abuse_guard.allow_mcp_request(client_ip):
+        return JSONResponse(
+            status_code=429,
+            content={
+                "jsonrpc": "2.0",
+                "id": None,
+                "error": {"code": -32000, "message": "Rate limit exceeded on /mcp; retry shortly."},
+            },
+            headers={"Retry-After": "10"},
+        )
+
     try:
         body = await request.json()
     except Exception:
@@ -570,6 +588,18 @@ async def mcp_post(request: Request):
             return JSONResponse(
                 status_code=400,
                 content={"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Empty JSON-RPC batch"}},
+            )
+        if len(body) > settings.mcp_max_batch_size:
+            return JSONResponse(
+                status_code=400,
+                content={
+                    "jsonrpc": "2.0",
+                    "id": None,
+                    "error": {
+                        "code": -32600,
+                        "message": f"JSON-RPC batch size exceeds maximum of {settings.mcp_max_batch_size} requests",
+                    },
+                },
             )
         responses = []
         for item in body:

@@ -80,10 +80,14 @@ class Settings:
     llm_vision_model: str = os.getenv("LLM_VISION_MODEL", "GLM-5.3-Flash").strip()
     llm_max_rpm: int = int(os.getenv("LLM_MAX_RPM", "15"))
 
-    # Cost guardrails for deep research
+    # Cost & security guardrails
     deep_max_tavily_calls: int = int(os.getenv("DEEP_MAX_TAVILY_CALLS", "12"))
     deep_max_pages: int = int(os.getenv("DEEP_MAX_PAGES", "12"))
     deep_max_concurrent_jobs: int = int(os.getenv("DEEP_MAX_CONCURRENT_JOBS", "2"))
+    max_concurrent_per_wallet: int = int(os.getenv("MAX_CONCURRENT_PER_WALLET", "1"))
+    max_422_per_window: int = int(os.getenv("MAX_422_PER_WINDOW", "8"))
+    mcp_max_batch_size: int = int(os.getenv("MCP_MAX_BATCH_SIZE", "10"))
+    mcp_max_rpm_per_ip: int = int(os.getenv("MCP_MAX_RPM_PER_IP", "60"))
 
     # Storage
     data_dir: str = os.getenv("DATA_DIR", "/app/data")

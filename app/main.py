@@ -23,18 +23,19 @@ from x402.server import x402ResourceServer
 from .alerts import alerts, extract_request_meta
 from .config import settings
 from .engine import (
+    prepare_deep_research,
     run_extract,
     run_factcheck,
     run_ocr_pdf,
     run_raw_extract,
     run_search_cn,
-    submit_deep_research,
 )
 from .feeds import run_hk_reg_feed
 from .hk_data import run_hkex_filings, run_sfc_crypto
 from .jobs import job_store
 from .mcp_http import router as mcp_router
 from .samples import SAMPLES
+from .security import PaidSettlementGuardMiddleware
 from .telemetry import sla_metrics
 
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
@@ -50,20 +51,6 @@ app = FastAPI(
         "pure scanned Chinese/English PDF Vision OCR to Markdown, true bilingual EN+ZH China search, and fact-checking & deep research. "
         "Zero API keys; SHA-256 provenance; HTTP 422 failures settle $0.00."
     ),
-)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-    expose_headers=[
-        "PAYMENT-REQUIRED",
-        "PAYMENT-RESPONSE",
-        "X-PAYMENT-RESPONSE",
-        "MCP-Protocol-Version",
-        "Mcp-Session-Id",
-    ],
 )
 
 app.include_router(mcp_router)
@@ -218,6 +205,10 @@ PRICE_EXTRACT = f"${settings.price_extract_usd}"
 PRICE_FACTCHECK = f"${settings.price_factcheck_usd}"
 PRICE_DEEP = f"${settings.price_deep_research_usd}"
 
+# Bazaar indexer metadata limits: service_name <= 32 chars, <= 5 tags (each <= 32 chars), absolute https icon_url
+BAZAAR_SERVICE_NAME = settings.service_name[:32]
+BAZAAR_ICON_URL = f"{settings.public_base_url}/favicon.svg"
+
 _SEARCH_CN_ROUTE_CONFIG = RouteConfig(
     accepts=[
         PaymentOption(
@@ -227,6 +218,9 @@ _SEARCH_CN_ROUTE_CONFIG = RouteConfig(
             network=settings.x402_network,
         )
     ],
+    service_name=BAZAAR_SERVICE_NAME,
+    tags=["china", "hong-kong", "search", "bilingual", "finance"],
+    icon_url=BAZAAR_ICON_URL,
     description=(
         "True bilingual EN+ZH Greater China & Hong Kong live search ($0.01) with automatic financial/regulatory Chinese term expansion "
         "for China news, HKEX stocks, HKMA/SFC/CSRC/PBOC policy, Asian crypto rules, and Chinese tech/AI. 10-min cache, SHA-256 provenance, HTTP 422 = $0."
@@ -287,6 +281,9 @@ X402_ROUTES: dict[str, RouteConfig] = {
                 network=settings.x402_network,
             )
         ],
+        service_name=BAZAAR_SERVICE_NAME,
+        tags=["hong-kong", "hkma", "sfc", "hkex", "regulatory"],
+        icon_url=BAZAAR_ICON_URL,
         description=(
             "Live Hong Kong regulatory & Asian crypto policy feed ($0.005): official HKMA press releases & banking/stablecoin circulars, "
             "SFC enforcement & VATP announcements, and HKEX news releases in EN or ZH. 10-min cache, SHA-256 provenance, HTTP 422 = $0."
@@ -329,6 +326,9 @@ X402_ROUTES: dict[str, RouteConfig] = {
                 network=settings.x402_network,
             )
         ],
+        service_name=BAZAAR_SERVICE_NAME,
+        tags=["hong-kong", "sfc", "crypto-compliance", "vatp", "blacklist"],
+        icon_url=BAZAAR_ICON_URL,
         description=(
             "Official Hong Kong SFC Virtual Asset Trading Platform (VATP) crypto compliance & suspicious blacklist check ($0.008): "
             "licensed crypto exchanges, active applicants, closing-down operators, removed applicants, and official SFC Suspicious VATP alerts. "
@@ -374,6 +374,9 @@ X402_ROUTES: dict[str, RouteConfig] = {
                 network=settings.x402_network,
             )
         ],
+        service_name=BAZAAR_SERVICE_NAME,
+        tags=["wechat", "scraper", "china", "ocr", "anti-bot"],
+        icon_url=BAZAAR_ICON_URL,
         description=(
             "Ultra-fast (<2s) anti-bot bypass scraper & raw text extractor ($0.008) for WeChat Official Account articles "
             "(mp.weixin.qq.com), China news, Hong Kong regulatory links, and PDFs. Optional ocr_images=true to Vision-OCR embedded WeChat charts/screenshots. "
@@ -418,6 +421,9 @@ X402_ROUTES: dict[str, RouteConfig] = {
                 network=settings.x402_network,
             )
         ],
+        service_name=BAZAAR_SERVICE_NAME,
+        tags=["hkex", "hong-kong", "stocks", "filings", "earnings"],
+        icon_url=BAZAAR_ICON_URL,
         description=(
             "Official HKEXnews (披露易) Hong Kong listed company filings & direct PDF lookup ($0.01) across 17,000+ active SEHK stocks "
             "(e.g. ?stock=0700 Tencent, ?stock=9988 Alibaba, ?stock=1810 Xiaomi). Returns earnings, buybacks, disclosures & PDF URLs ready for /v1/ocr/pdf. "
@@ -465,6 +471,9 @@ X402_ROUTES: dict[str, RouteConfig] = {
                 network=settings.x402_network,
             )
         ],
+        service_name=BAZAAR_SERVICE_NAME,
+        tags=["china", "hong-kong", "search", "bilingual", "finance"],
+        icon_url=BAZAAR_ICON_URL,
         description=_SEARCH_CN_ROUTE_CONFIG.description,
         mime_type="application/json",
         extensions={
@@ -504,6 +513,9 @@ X402_ROUTES: dict[str, RouteConfig] = {
                 network=settings.x402_network,
             )
         ],
+        service_name=BAZAAR_SERVICE_NAME,
+        tags=["pdf-ocr", "vision-ocr", "chinese", "markdown", "hkex"],
+        icon_url=BAZAAR_ICON_URL,
         description=(
             "Pure scanned Chinese/English/table PDF -> clean Markdown OCR ($0.015) without LLM summary markup. "
             "Uses PyMuPDF + Vision OCR fallback (or force_vision=true for complex tables/stamps). Ideal for HKEX filings, HKMA/SFC/CSRC circulars, and contracts. "
@@ -550,6 +562,9 @@ X402_ROUTES: dict[str, RouteConfig] = {
                 network=settings.x402_network,
             )
         ],
+        service_name=BAZAAR_SERVICE_NAME,
+        tags=["wechat", "pdf-ocr", "extraction", "china", "finance"],
+        icon_url=BAZAAR_ICON_URL,
         description=(
             "Extract clean Markdown and structured intelligence JSON ($0.03) from WeChat Official Account articles "
             "(mp.weixin.qq.com), scanned/text Chinese & HK regulatory PDFs (Vision OCR fallback), and China/HK news pages. "
@@ -595,6 +610,9 @@ X402_ROUTES: dict[str, RouteConfig] = {
                 network=settings.x402_network,
             )
         ],
+        service_name=BAZAAR_SERVICE_NAME,
+        tags=["fact-check", "china", "hong-kong", "regulatory", "research"],
+        icon_url=BAZAAR_ICON_URL,
         description=(
             "Multi-source live bilingual (EN/ZH) fact-checking ($0.10) for Hong Kong / Greater China regulatory announcements "
             "(HKMA, SFC, HKEX, CSRC, PBOC), Asian crypto policy, corporate news, and financial claims. "
@@ -641,6 +659,9 @@ X402_ROUTES: dict[str, RouteConfig] = {
                 network=settings.x402_network,
             )
         ],
+        service_name=BAZAAR_SERVICE_NAME,
+        tags=["deep-research", "china", "hong-kong", "finance", "bilingual"],
+        icon_url=BAZAAR_ICON_URL,
         description=(
             "Async multi-angle bilingual institutional deep research dossier ($0.50): 4-6 parallel investigative angles, "
             "live bilingual search, full-text WeChat/PDF/web reading, cross-source synthesis. "
@@ -682,10 +703,32 @@ X402_ROUTES: dict[str, RouteConfig] = {
     ),
 }
 
+# Middleware stack order in Starlette (last added runs FIRST on ingress, LAST on egress):
+# 1. CORSMiddleware (outermost — guarantees CORS headers even on 402/429)
+# 2. PaidSettlementGuardMiddleware (wraps PaymentMiddlewareASGI: wallet concurrency lock,
+#    422 anti-burn limiter, deferred deep-research start & settlement-verified WeChat alerts)
+# 3. PaymentMiddlewareASGI (innermost — verifies x402 signature, runs handler, settles on-chain)
 app.add_middleware(
     PaymentMiddlewareASGI,
     routes=X402_ROUTES,
     server=resource_server,
+)
+app.add_middleware(
+    PaidSettlementGuardMiddleware,
+    paid_route_keys=list(X402_ROUTES.keys()),
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=[
+        "PAYMENT-REQUIRED",
+        "PAYMENT-RESPONSE",
+        "X-PAYMENT-RESPONSE",
+        "MCP-Protocol-Version",
+        "Mcp-Session-Id",
+    ],
 )
 
 
@@ -1185,6 +1228,27 @@ No API keys, no signup, no subscriptions. Pay per call in USDC via standard HTTP
 
 
 # ------------------------------------------------------------------ Paid x402 Endpoints
+def _queue_verified_revenue(
+    request: Request,
+    *,
+    endpoint: str,
+    price_usd: str,
+    elapsed_seconds: float,
+    cached: bool,
+    req_meta: dict[str, str],
+    params_summary: str,
+) -> None:
+    """Attach revenue metadata for PaidSettlementGuardMiddleware to record ONLY after PAYMENT-RESPONSE success=True."""
+    request.state.revenue_context = {
+        "endpoint": endpoint,
+        "price_usd": price_usd,
+        "elapsed_seconds": elapsed_seconds,
+        "cached": cached,
+        "req_meta": req_meta,
+        "params_summary": params_summary,
+    }
+
+
 @app.get("/v1/feeds/hk-reg", tags=["Paid x402 Endpoints"])
 def hk_reg_feed_endpoint(
     request: Request,
@@ -1199,9 +1263,15 @@ def hk_reg_feed_endpoint(
     psummary = f"sources={sources}, lang={lang}, limit={limit}" + (f", kw={keyword}" if keyword else "")
     try:
         res = run_hk_reg_feed(sources=sources, lang=lang, limit=limit, keyword=keyword)
-        elapsed = time.time() - t0
-        sla_metrics.record("GET /v1/feeds/hk-reg", ok=True, latency_ms=elapsed * 1000.0, cached=bool(res.get("cached")), status_code=200)
-        alerts.notify_revenue("GET /v1/feeds/hk-reg", price_usd=PRICE_HK_REG, elapsed_seconds=elapsed, cached=bool(res.get("cached")), req_meta=meta, params_summary=psummary)
+        _queue_verified_revenue(
+            request,
+            endpoint="GET /v1/feeds/hk-reg",
+            price_usd=PRICE_HK_REG,
+            elapsed_seconds=time.time() - t0,
+            cached=bool(res.get("cached")),
+            req_meta=meta,
+            params_summary=psummary,
+        )
         return res
     except ValueError as exc:
         sla_metrics.record("GET /v1/feeds/hk-reg", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=422)
@@ -1228,9 +1298,15 @@ def sfc_crypto_endpoint(
     psummary = f"query={query or '(list)'}, category={category}"
     try:
         res = run_sfc_crypto(query=query, category=category)
-        elapsed = time.time() - t0
-        sla_metrics.record("GET /v1/hk/sfc-crypto", ok=True, latency_ms=elapsed * 1000.0, cached=bool(res.get("cached")), status_code=200)
-        alerts.notify_revenue("GET /v1/hk/sfc-crypto", price_usd=PRICE_SFC_CRYPTO, elapsed_seconds=elapsed, cached=bool(res.get("cached")), req_meta=meta, params_summary=psummary)
+        _queue_verified_revenue(
+            request,
+            endpoint="GET /v1/hk/sfc-crypto",
+            price_usd=PRICE_SFC_CRYPTO,
+            elapsed_seconds=time.time() - t0,
+            cached=bool(res.get("cached")),
+            req_meta=meta,
+            params_summary=psummary,
+        )
         return res
     except ValueError as exc:
         sla_metrics.record("GET /v1/hk/sfc-crypto", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=422)
@@ -1250,9 +1326,15 @@ def raw_extract_endpoint(req: RawExtractRequest, request: Request) -> dict[str, 
     psummary = f"url={req.url[:110]}, ocr_images={req.ocr_images}"
     try:
         res = run_raw_extract(req.url, ocr_images=req.ocr_images)
-        elapsed = time.time() - t0
-        sla_metrics.record("POST /v1/wechat/raw", ok=True, latency_ms=elapsed * 1000.0, cached=bool(res.get("cached")), status_code=200)
-        alerts.notify_revenue("POST /v1/wechat/raw", price_usd=PRICE_RAW, elapsed_seconds=elapsed, cached=bool(res.get("cached")), req_meta=meta, params_summary=psummary)
+        _queue_verified_revenue(
+            request,
+            endpoint="POST /v1/wechat/raw",
+            price_usd=PRICE_RAW,
+            elapsed_seconds=time.time() - t0,
+            cached=bool(res.get("cached")),
+            req_meta=meta,
+            params_summary=psummary,
+        )
         return res
     except ValueError as exc:
         sla_metrics.record("POST /v1/wechat/raw", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=422)
@@ -1279,9 +1361,15 @@ def hkex_filings_endpoint(
     psummary = f"stock={stock}, days={days}, lang={lang}" + (f", kw={keyword}" if keyword else "")
     try:
         res = run_hkex_filings(stock=stock, days=days, limit=limit, keyword=keyword, lang=lang)
-        elapsed = time.time() - t0
-        sla_metrics.record("GET /v1/hkex/filings", ok=True, latency_ms=elapsed * 1000.0, cached=bool(res.get("cached")), status_code=200)
-        alerts.notify_revenue("GET /v1/hkex/filings", price_usd=PRICE_HKEX, elapsed_seconds=elapsed, cached=bool(res.get("cached")), req_meta=meta, params_summary=psummary)
+        _queue_verified_revenue(
+            request,
+            endpoint="GET /v1/hkex/filings",
+            price_usd=PRICE_HKEX,
+            elapsed_seconds=time.time() - t0,
+            cached=bool(res.get("cached")),
+            req_meta=meta,
+            params_summary=psummary,
+        )
         return res
     except ValueError as exc:
         sla_metrics.record("GET /v1/hkex/filings", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=422)
@@ -1298,20 +1386,27 @@ def search_cn_endpoint(req: SearchCnRequest, request: Request) -> dict[str, Any]
     """$0.01 USDC — True bilingual EN+ZH Greater China & Hong Kong live search (10-min cache, 422 = zero charge)."""
     t0 = time.time()
     meta = extract_request_meta(request)
+    ep_label = f"{request.method} /v1/search/cn"
     psummary = f"query={req.query[:100]}, scope={req.scope}"
     try:
         res = run_search_cn(req.query, scope=req.scope, time_range=req.time_range, max_results=req.max_results)
-        elapsed = time.time() - t0
-        sla_metrics.record("POST /v1/search/cn", ok=True, latency_ms=elapsed * 1000.0, cached=bool(res.get("cached")), status_code=200)
-        alerts.notify_revenue("POST /v1/search/cn", price_usd=PRICE_SEARCH_CN, elapsed_seconds=elapsed, cached=bool(res.get("cached")), req_meta=meta, params_summary=psummary)
+        _queue_verified_revenue(
+            request,
+            endpoint=ep_label,
+            price_usd=PRICE_SEARCH_CN,
+            elapsed_seconds=time.time() - t0,
+            cached=bool(res.get("cached")),
+            req_meta=meta,
+            params_summary=psummary,
+        )
         return res
     except ValueError as exc:
-        sla_metrics.record("POST /v1/search/cn", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=422)
-        alerts.notify_endpoint_error("POST /v1/search/cn", status_code=422, detail=str(exc), req_meta=meta, params_summary=psummary)
+        sla_metrics.record(ep_label, ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=422)
+        alerts.notify_endpoint_error(ep_label, status_code=422, detail=str(exc), req_meta=meta, params_summary=psummary)
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
     except Exception as exc:
-        sla_metrics.record("POST /v1/search/cn", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=502)
-        alerts.notify_endpoint_error("POST /v1/search/cn", status_code=502, detail=str(exc), req_meta=meta, params_summary=psummary)
+        sla_metrics.record(ep_label, ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=502)
+        alerts.notify_endpoint_error(ep_label, status_code=502, detail=str(exc), req_meta=meta, params_summary=psummary)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Search upstream error: {exc}")
 
 
@@ -1335,9 +1430,15 @@ def ocr_pdf_endpoint(req: OcrPdfRequest, request: Request) -> dict[str, Any]:
     psummary = f"url={req.url[:100]}, pages={req.max_pages}, vision={req.force_vision}"
     try:
         res = run_ocr_pdf(req.url, max_pages=req.max_pages, force_vision=req.force_vision)
-        elapsed = time.time() - t0
-        sla_metrics.record("POST /v1/ocr/pdf", ok=True, latency_ms=elapsed * 1000.0, cached=bool(res.get("cached")), status_code=200)
-        alerts.notify_revenue("POST /v1/ocr/pdf", price_usd=PRICE_OCR_PDF, elapsed_seconds=elapsed, cached=bool(res.get("cached")), req_meta=meta, params_summary=psummary)
+        _queue_verified_revenue(
+            request,
+            endpoint="POST /v1/ocr/pdf",
+            price_usd=PRICE_OCR_PDF,
+            elapsed_seconds=time.time() - t0,
+            cached=bool(res.get("cached")),
+            req_meta=meta,
+            params_summary=psummary,
+        )
         return res
     except ValueError as exc:
         sla_metrics.record("POST /v1/ocr/pdf", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=422)
@@ -1357,9 +1458,15 @@ def extract_endpoint(req: ExtractRequest, request: Request) -> dict[str, Any]:
     psummary = f"url={req.url[:110]}, lang={req.lang}"
     try:
         res = run_extract(req.url, lang=req.lang, include_markdown=req.include_markdown)
-        elapsed = time.time() - t0
-        sla_metrics.record("POST /v1/extract", ok=True, latency_ms=elapsed * 1000.0, cached=bool(res.get("cached")), status_code=200)
-        alerts.notify_revenue("POST /v1/extract", price_usd=PRICE_EXTRACT, elapsed_seconds=elapsed, cached=bool(res.get("cached")), req_meta=meta, params_summary=psummary)
+        _queue_verified_revenue(
+            request,
+            endpoint="POST /v1/extract",
+            price_usd=PRICE_EXTRACT,
+            elapsed_seconds=time.time() - t0,
+            cached=bool(res.get("cached")),
+            req_meta=meta,
+            params_summary=psummary,
+        )
         return res
     except ValueError as exc:
         sla_metrics.record("POST /v1/extract", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=422)
@@ -1379,9 +1486,15 @@ def factcheck_endpoint(req: FactCheckRequest, request: Request) -> dict[str, Any
     psummary = f"claim={req.claim[:110]}, lang={req.lang}"
     try:
         res = run_factcheck(req.claim, context=req.context, lang=req.lang, time_range=req.time_range)
-        elapsed = time.time() - t0
-        sla_metrics.record("POST /v1/factcheck", ok=True, latency_ms=elapsed * 1000.0, status_code=200)
-        alerts.notify_revenue("POST /v1/factcheck", price_usd=PRICE_FACTCHECK, elapsed_seconds=elapsed, cached=False, req_meta=meta, params_summary=psummary)
+        _queue_verified_revenue(
+            request,
+            endpoint="POST /v1/factcheck",
+            price_usd=PRICE_FACTCHECK,
+            elapsed_seconds=time.time() - t0,
+            cached=False,
+            req_meta=meta,
+            params_summary=psummary,
+        )
         return res
     except Exception as exc:
         sla_metrics.record("POST /v1/factcheck", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=502)
@@ -1400,10 +1513,18 @@ def deep_research_endpoint(req: DeepResearchRequest, request: Request):
     meta = extract_request_meta(request)
     psummary = f"topic={req.topic[:110]}, lang={req.lang}"
     try:
-        data = submit_deep_research(req.topic, focus=req.focus, lang=req.lang)
-        elapsed = time.time() - t0
-        sla_metrics.record("POST /v1/research/deep", ok=True, latency_ms=elapsed * 1000.0, status_code=202)
-        alerts.notify_revenue("POST /v1/research/deep", price_usd=PRICE_DEEP, elapsed_seconds=elapsed, cached=False, req_meta=meta, params_summary=psummary)
+        data, start_fn, abort_fn = prepare_deep_research(req.topic, focus=req.focus, lang=req.lang)
+        request.state.post_settlement_start = start_fn
+        request.state.post_settlement_abort = abort_fn
+        _queue_verified_revenue(
+            request,
+            endpoint="POST /v1/research/deep",
+            price_usd=PRICE_DEEP,
+            elapsed_seconds=time.time() - t0,
+            cached=False,
+            req_meta=meta,
+            params_summary=psummary,
+        )
         return JSONResponse(status_code=status.HTTP_202_ACCEPTED, content=data)
     except Exception as exc:
         sla_metrics.record("POST /v1/research/deep", ok=False, latency_ms=(time.time() - t0) * 1000.0, status_code=500)

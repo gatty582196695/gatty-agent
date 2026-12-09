@@ -6,7 +6,7 @@ services:
     env_file:
       - .env
     ports:
-      - "8910:8910"
+      - "127.0.0.1:8910:8910"
     volumes:
       - ./data:/app/data
     healthcheck:

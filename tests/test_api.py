@@ -1,6 +1,7 @@
 """Smoke & protocol verification for GattyAgent v1.3 (9 paid endpoints, dual GET/POST search, 11 MCP tools, 9 A2A skills)."""
 from __future__ import annotations
 
+import base64
 import json
 import sys
 import urllib.error
@@ -36,17 +37,27 @@ def _post_json(path: str, payload: dict) -> tuple[int, dict, dict]:
         return r.status, dict(r.headers), (json.loads(raw) if raw.strip() else {})
 
 
-def _expect_402(method: str, path: str, body: dict | None = None) -> None:
+def _expect_402(method: str, path: str, body: dict | None = None, check_bazaar_meta: bool = True) -> None:
     data = json.dumps(body).encode("utf-8") if body is not None else None
-    hdrs = {**HEADERS, **({"Content-Type": "application/json"} if body is not None else {})}
+    hdrs = {**HEADERS, "Origin": "https://agentic.market", **({"Content-Type": "application/json"} if body is not None else {})}
     req = urllib.request.Request(f"{BASE}{path}", data=data, headers=hdrs, method=method)
     try:
         urllib.request.urlopen(req, timeout=15)
         raise AssertionError(f"Expected HTTP 402 for {method} {path}, got 200!")
     except urllib.error.HTTPError as err:
         assert err.code == 402, f"Expected 402 for {method} {path}, got {err.code}"
-        assert err.headers.get("PAYMENT-REQUIRED"), f"Missing PAYMENT-REQUIRED header for {method} {path}"
-        print(f"[PASS] {method} {path} -> HTTP 402 + PAYMENT-REQUIRED header")
+        raw_pr = err.headers.get("PAYMENT-REQUIRED")
+        assert raw_pr, f"Missing PAYMENT-REQUIRED header for {method} {path}"
+        assert err.headers.get("Access-Control-Allow-Origin") == "*", f"Missing CORS header on 402 for {method} {path}"
+        if check_bazaar_meta:
+            padded = raw_pr + "=" * (-len(raw_pr) % 4)
+            decoded = json.loads(base64.b64decode(padded).decode("utf-8"))
+            res = decoded.get("resource") or {}
+            assert res.get("serviceName") == "GattyAgent", f"Missing serviceName on {method} {path}: {res}"
+            tags = res.get("tags") or []
+            assert 1 <= len(tags) <= 5, f"Expected 1..5 Bazaar tags on {method} {path}, got {tags}"
+            assert str(res.get("iconUrl") or "").startswith("https://"), f"Missing iconUrl on {method} {path}: {res}"
+        print(f"[PASS] {method} {path} -> HTTP 402 + CORS + Bazaar metadata (GattyAgent, tags={tags if check_bazaar_meta else 'skip'})")
 
 
 def main() -> None:
@@ -120,7 +131,7 @@ def main() -> None:
         assert unpaid["result"]["_meta"]["x402/payment-required"]["x402Version"] == 2
     print("[PASS] POST /mcp Streamable HTTP (11 tools + x402 challenges for SFC, HKEX, OCR)")
 
-    # 7. Verify ALL paid routes (including GET /v1/search/cn) return HTTP 402
+    # 7. Verify ALL paid routes (including GET /v1/search/cn) return HTTP 402 + Bazaar tags/serviceName
     _expect_402("GET", "/v1/feeds/hk-reg?lang=en&limit=5")
     _expect_402("GET", "/v1/hk/sfc-crypto?query=OSL")
     _expect_402("GET", "/v1/hkex/filings?stock=0700&limit=5")
@@ -132,7 +143,25 @@ def main() -> None:
     _expect_402("POST", "/v1/factcheck", {"claim": "Hong Kong Monetary Authority regulates banks"})
     _expect_402("POST", "/v1/research/deep", {"topic": "Hong Kong stablecoin rules"})
 
-    print("\nALL v1.3 SMOKE TESTS PASSED!")
+    # 8. Security hardening checks: path-bypass guards + /mcp batch cap
+    _expect_402("GET", "/v1/feeds/hk-reg/", check_bazaar_meta=False)
+    _expect_402("GET", "//v1/feeds/hk-reg", check_bazaar_meta=False)
+    _expect_402("POST", "/v1/wechat/%72aw", {"url": "https://example.com"}, check_bazaar_meta=False)
+    oversized_batch = [{"jsonrpc": "2.0", "id": i, "method": "ping"} for i in range(15)]
+    req = urllib.request.Request(
+        f"{BASE}/mcp",
+        data=json.dumps(oversized_batch).encode("utf-8"),
+        headers={**HEADERS, "Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        urllib.request.urlopen(req, timeout=15)
+        raise AssertionError("Expected HTTP 400 for oversized /mcp batch!")
+    except urllib.error.HTTPError as err:
+        assert err.code == 400, f"Expected 400 for oversized /mcp batch, got {err.code}"
+        print("[PASS] POST /mcp batch cap (>10) -> HTTP 400 rejected")
+
+    print("\nALL v1.3 SECURITY + BAZAAR SMOKE TESTS PASSED!")
 
 
 if __name__ == "__main__":

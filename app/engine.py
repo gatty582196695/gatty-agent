@@ -332,6 +332,7 @@ def run_extract(
             raw_cache_key,
             {
                 "url": raw.get("url"),
+                "primary_source_url": raw.get("url"),
                 "source_type": raw.get("source_type"),
                 "extraction_method": raw.get("method"),
                 "title": raw.get("title") or "",
@@ -339,6 +340,8 @@ def run_extract(
                 "published_at": raw.get("published_at") or "",
                 "clean_text": raw["text"],
                 "char_count": len(raw["text"]),
+                "fetched_at_utc": utc_now_iso(),
+                "content_sha256": sha256_payload({"url": raw.get("url"), "text": raw["text"], "image_ocr_text": ""}),
                 "cached": False,
                 "elapsed_seconds": round(time.time() - t0, 2),
             },
@@ -602,17 +605,22 @@ def _run_deep_research_worker(job_id: str, topic: str, focus: str, lang: str) ->
         job_store.fail_job(job_id, f"{type(exc).__name__}: {exc}")
 
 
-def submit_deep_research(topic: str, *, focus: str = "", lang: str = "en") -> dict[str, Any]:
-    """Enqueue an async $0.50 deep research job and return poll coordinates immediately."""
+def prepare_deep_research(
+    topic: str, *, focus: str = "", lang: str = "en"
+) -> tuple[dict[str, Any], Any, Any]:
+    """Queue an async $0.50 deep research job WITHOUT starting worker threads until x402 settlement succeeds."""
+    runner = lambda jid: _run_deep_research_worker(jid, topic, focus, lang)
     meta = job_store.create_job(
         topic=topic,
         focus=focus,
         lang=lang,
-        runner=lambda jid: _run_deep_research_worker(jid, topic, focus, lang),
+        runner=runner,
+        auto_start=False,
     )
-    poll_path = f"/v1/jobs/{meta['job_id']}?token={meta['read_token']}"
-    return {
-        "job_id": meta["job_id"],
+    job_id = meta["job_id"]
+    poll_path = f"/v1/jobs/{job_id}?token={meta['read_token']}"
+    payload = {
+        "job_id": job_id,
         "read_token": meta["read_token"],
         "status": meta["status"],
         "poll_url": f"{settings.public_base_url}{poll_path}",
@@ -620,3 +628,13 @@ def submit_deep_research(topic: str, *, focus: str = "", lang: str = "en") -> di
         "estimated_seconds": "45-180",
         "note": "Poll GET poll_url every 5-10 seconds (free, no extra x402 payment) until status == 'completed'.",
     }
+    start_fn = lambda: job_store.start_job(job_id, runner)
+    abort_fn = lambda: job_store.delete_job(job_id)
+    return payload, start_fn, abort_fn
+
+
+def submit_deep_research(topic: str, *, focus: str = "", lang: str = "en") -> dict[str, Any]:
+    """Enqueue and immediately start an async $0.50 deep research job (direct helper)."""
+    payload, start_fn, _ = prepare_deep_research(topic, focus=focus, lang=lang)
+    start_fn()
+    return payload

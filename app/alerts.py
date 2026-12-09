@@ -284,6 +284,37 @@ class AlertManager:
         )
         self._send_async(title, body)
 
+    def notify_settlement_blocked(
+        self,
+        endpoint: str,
+        *,
+        price_usd: str,
+        status_code: int,
+        req_meta: dict[str, str] | None = None,
+        params_summary: str = "",
+    ) -> None:
+        """Security alert when handler ran but on-chain settlement failed (blocks fake revenue & flags front-run drains)."""
+        meta = req_meta or {}
+        payer = meta.get("payer", "")
+        _, payer_tag = self._classify_payer(payer)
+        ip = meta.get("client_ip", "unknown")
+        ua = meta.get("user_agent", "unknown")
+        dedup_key = f"settle_blocked:{endpoint}:{payer or ip}"
+        if not self._should_send(dedup_key):
+            return
+        title = f"🛡️ 结算失败拦截（未记账）：{endpoint}"
+        body = (
+            f"### 🛡️ 链上扣款失败，已拦截正文且未记入收入\n\n"
+            f"- **接口**：`{endpoint}`（标价 **{price_usd} USDC**）\n"
+            f"- **最终状态码**：`HTTP {status_code}`（客户端未拿到正文，后台任务已中止）\n"
+            f"- **疑似付款方**：{payer_tag} (`{payer or 'unknown'}`)\n"
+            f"- **请求参数**：`{params_summary[:140] or '-'}`\n"
+            f"- **客户端**：`{ip}` · `{ua}`\n"
+            f"- **说明**：可能为余额不足、链上节点波动或抢跑撤资尝试，本次已彻底拦截。\n"
+            f"- **时间**：{self._now_bj()}\n"
+        )
+        self._send_async(title, body)
+
     def notify_revenue(
         self,
         endpoint: str,
@@ -293,6 +324,7 @@ class AlertManager:
         cached: bool = False,
         req_meta: dict[str, str] | None = None,
         params_summary: str = "",
+        tx_hash: str = "",
     ) -> None:
         meta = req_meta or {}
         payer = meta.get("payer", "")
@@ -316,12 +348,18 @@ class AlertManager:
             if payer.startswith("0x")
             else "`unknown`"
         )
+        tx_line = (
+            f"- **链上回执**：[{tx_hash[:12]}...{tx_hash[-6:]}](https://basescan.org/tx/{tx_hash})（✅ 已确认落链）\n"
+            if tx_hash.startswith("0x")
+            else ""
+        )
         merchant_url = f"https://basescan.org/token/{settings.usdc_contract}?a={settings.x402_pay_to}"
 
         body = (
-            f"### {payer_tag} · {price_usd} USDC 到账\n\n"
+            f"### {payer_tag} · {price_usd} USDC 确认到账\n\n"
             f"- **来源判定**：**{payer_tag}**\n"
             f"- **付款钱包**：{payer_line}\n"
+            f"{tx_line}"
             f"- **调用接口**：`{endpoint}`（**{price_usd} USDC** · Base Mainnet）\n"
             f"- **查了什么**：`{params_summary[:160] or '-'}`\n"
             f"- **性能指标**：耗时 `{elapsed_seconds:.2f}s` · 缓存命中：`{'是' if cached else '否'}`\n"
