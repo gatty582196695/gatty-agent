@@ -220,7 +220,137 @@ def _jina_fallback(url: str, timeout: int = 25) -> dict[str, Any]:
         return {"ok": False, "error": f"Jina error: {exc}"}
 
 
-def extract_url(url: str, allow_jina_fallback: bool = True) -> dict[str, Any]:
+def _extract_wechat_image_urls(content_html: str, limit: int = 3) -> list[str]:
+    urls: list[str] = []
+    seen: set[str] = set()
+    for m in re.finditer(r'(?:data-src|src)\s*=\s*"(https?://mmbiz\.qpic\.cn/[^"]+)"', content_html or "", re.I):
+        u = unescape(m.group(1)).strip()
+        if u and u not in seen:
+            seen.add(u)
+            urls.append(u)
+            if len(urls) >= limit:
+                break
+    return urls
+
+
+def _ocr_image_urls(img_urls: list[str], context_label: str) -> tuple[str, int]:
+    """Safely fetch up to 3 content images (SSRF-validated, <=4MB each) and transcribe via Vision model."""
+    images_b64: list[str] = []
+    for u in img_urls[:3]:
+        if validate_public_url(u):
+            continue
+        try:
+            req = urllib.request.Request(
+                u,
+                headers={
+                    "User-Agent": FETCH_UA,
+                    "Referer": "https://mp.weixin.qq.com/",
+                },
+            )
+            with _SAFE_OPENER.open(req, timeout=12) as resp:
+                raw = resp.read(4 * 1024 * 1024 + 1)
+                if len(raw) > 4 * 1024 * 1024 or len(raw) < 2048:
+                    continue
+                images_b64.append(base64.b64encode(raw).decode("ascii"))
+        except Exception:
+            continue
+    if not images_b64:
+        return "", 0
+    txt = vision_transcribe_pdf_pages(images_b64, context_label)
+    return (txt or "").strip()[:12000], len(images_b64)
+
+
+def extract_pdf_markdown(
+    url: str,
+    *,
+    max_pages: int = 8,
+    force_vision: bool = False,
+) -> dict[str, Any]:
+    """Dedicated pure PDF -> Markdown/Table OCR extractor (PyMuPDF text layer + GLM-5.3-Flash Vision OCR)."""
+    bad = validate_public_url(url)
+    if bad:
+        raise ValueError(bad)
+
+    clamped_pages = max(1, min(int(max_pages or 8), 15))
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": FETCH_UA,
+            "Accept": "application/pdf,*/*;q=0.8",
+        },
+    )
+    try:
+        with _SAFE_OPENER.open(req, timeout=25) as r:
+            final_url = r.url
+            ctype = r.headers.get("Content-Type", "")
+            head = r.read(1024)
+            low_path = urllib.parse.urlparse(final_url).path.lower()
+            is_pdf = (
+                "application/pdf" in ctype.lower()
+                or low_path.endswith(".pdf")
+                or head[:4] == b"%PDF"
+            )
+            if not is_pdf:
+                raise ValueError(f"Target URL is not a PDF (Content-Type: {ctype or 'unknown'})")
+            raw = head + r.read(max(0, MAX_PDF_BYTES - len(head)) + 1)
+    except ValueError:
+        raise
+    except Exception as exc:
+        raise ValueError(f"Failed to download PDF: {exc}")
+
+    if len(raw) > MAX_PDF_BYTES:
+        raise ValueError("PDF exceeds 20MB limit")
+
+    fname = os.path.basename(urllib.parse.urlparse(final_url).path) or "document.pdf"
+    doc = fitz.open(stream=raw, filetype="pdf")
+    try:
+        total_pages = len(doc)
+        pages_to_read = min(total_pages, clamped_pages)
+        if not force_vision:
+            pages_text: list[str] = []
+            for idx in range(pages_to_read):
+                txt = (doc[idx].get_text("text") or "").strip()
+                if txt:
+                    pages_text.append(f"## Page {idx + 1}\n\n{txt}")
+            joined = "\n\n".join(pages_text).strip()
+            if len(joined) >= 180:
+                return {
+                    "url": final_url,
+                    "filename": fname,
+                    "page_count": total_pages,
+                    "pages_processed": pages_to_read,
+                    "extraction_method": "pymupdf_text",
+                    "markdown": joined[:MAX_ARTICLE_CHARS],
+                }
+
+        # Vision OCR path (scanned PDF or force_vision=True for complex tables/stamps)
+        vision_pages = min(total_pages, min(clamped_pages, 6))
+        images_b64: list[str] = []
+        for idx in range(vision_pages):
+            pix = doc[idx].get_pixmap(dpi=150)
+            images_b64.append(base64.b64encode(pix.tobytes("jpeg")).decode("ascii"))
+        if not images_b64:
+            raise ValueError("PDF contains zero renderable pages")
+        vision_md = vision_transcribe_pdf_pages(images_b64, fname)
+        if not vision_md or len(vision_md.strip()) < 30:
+            raise ValueError("Vision OCR could not transcribe readable text from PDF")
+        return {
+            "url": final_url,
+            "filename": fname,
+            "page_count": total_pages,
+            "pages_processed": vision_pages,
+            "extraction_method": "glm_vision_ocr",
+            "markdown": vision_md.strip()[:MAX_ARTICLE_CHARS],
+        }
+    finally:
+        doc.close()
+
+
+def extract_url(
+    url: str,
+    allow_jina_fallback: bool = True,
+    ocr_images: bool = False,
+) -> dict[str, Any]:
     """Fetch & parse WeChat Official Account articles, PDFs (text + scanned vision), or web pages."""
     bad = validate_public_url(url)
     if bad:
@@ -313,9 +443,21 @@ def extract_url(url: str, allow_jina_fallback: bool = True) -> dict[str, Any]:
                 else "WeChat Official Account"
             )
             cm = re.search(r'class="[^"]*rich_media_content', html)
-            text = _html_to_text(_div_block_at(html, cm.start()) if cm else "")
-            if len(text) >= 80:
-                return {
+            content_block = _div_block_at(html, cm.start()) if cm else ""
+            text = _html_to_text(content_block)
+            image_ocr_text = ""
+            images_processed = 0
+            if ocr_images and content_block:
+                img_urls = _extract_wechat_image_urls(content_block, limit=3)
+                if img_urls:
+                    try:
+                        image_ocr_text, images_processed = _ocr_image_urls(
+                            img_urls, title[:80] or "wechat-article-images"
+                        )
+                    except Exception:
+                        image_ocr_text, images_processed = "", 0
+            if len(text) >= 80 or len(image_ocr_text) >= 80:
+                out_wx: dict[str, Any] = {
                     "ok": True,
                     "url": final_url,
                     "title": title[:160],
@@ -323,8 +465,12 @@ def extract_url(url: str, allow_jina_fallback: bool = True) -> dict[str, Any]:
                     "published_at": published_at,
                     "source_type": "wechat",
                     "text": text[:MAX_ARTICLE_CHARS],
-                    "method": "direct_wechat",
+                    "method": "direct_wechat_plus_image_ocr" if images_processed else "direct_wechat",
                 }
+                if ocr_images:
+                    out_wx["image_ocr_text"] = image_ocr_text
+                    out_wx["images_processed"] = images_processed
+                return out_wx
             direct_err = "WeChat body too short or verification gated"
         else:
             t_tag = re.search(r"(?is)<title[^>]*>(.*?)</title>", html)

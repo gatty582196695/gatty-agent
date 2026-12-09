@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 SAMPLES = {
-    "description": "Free real-schema preview payloads for all 6 GattyAgent x402 endpoints so AI agents and developers can inspect exact output contracts before paying. Failures return HTTP 422 with zero USDC settled.",
+    "description": "Free real-schema preview payloads for all 9 GattyAgent x402 endpoints ($0.005-$0.50 Base Mainnet USDC) so AI agents can inspect exact output contracts before paying. Failures return HTTP 422 with $0.00 settled.",
     "endpoints": {
         "GET /v1/feeds/hk-reg": {
             "price_usd": "$0.005",
@@ -33,16 +33,50 @@ SAMPLES = {
                         "summary": "HKEX announces launch of physically settled RMB gold futures.",
                     },
                 ],
+                "fetched_at_utc": "2026-12-09T03:00:00+00:00",
+                "content_sha256": "example-sha256-digest",
                 "cached": False,
                 "cache_ttl_seconds": 600,
-                "next_step_hint": "Pass any item url to POST /v1/wechat/raw ($0.008) for raw full text or POST /v1/extract ($0.03) for structured intelligence & scanned PDF Vision OCR.",
                 "elapsed_seconds": 0.48,
+            },
+        },
+        "GET /v1/hk/sfc-crypto": {
+            "price_usd": "$0.008",
+            "sample_request": {
+                "query_params": "query=OSL&category=all",
+            },
+            "sample_response": {
+                "mode": "lookup",
+                "query": "OSL",
+                "verdict": "licensed",
+                "total_matches": 1,
+                "matches": {
+                    "licensed": [
+                        {
+                            "ce_reference": "BPJ213",
+                            "operator_en": "OSL Digital Securities Limited",
+                            "operator_zh": "OSL數字證券有限公司",
+                            "platform_name": "OSL Exchange",
+                            "licence_date": "15/12/2020",
+                            "status": "licensed",
+                        }
+                    ],
+                    "applicants": [],
+                    "closing_down": [],
+                    "removed_applicants": [],
+                    "suspicious_platforms": [],
+                },
+                "jurisdiction": "Hong Kong (SFC)",
+                "fetched_at_utc": "2026-12-09T03:00:00+00:00",
+                "content_sha256": "example-sha256-digest",
+                "cached": False,
             },
         },
         "POST /v1/wechat/raw": {
             "price_usd": "$0.008",
             "sample_request": {
                 "url": "https://mp.weixin.qq.com/s/example-hkma-circular",
+                "ocr_images": False,
             },
             "sample_response": {
                 "url": "https://mp.weixin.qq.com/s/example-hkma-circular",
@@ -53,8 +87,37 @@ SAMPLES = {
                 "published_at": "2026-11-06",
                 "clean_text": "The Hong Kong Monetary Authority expanded thematic AML reviews across 12 authorized institutions...",
                 "char_count": 3840,
+                "fetched_at_utc": "2026-12-09T03:00:00+00:00",
+                "content_sha256": "example-sha256-digest",
                 "cached": False,
                 "elapsed_seconds": 0.92,
+            },
+        },
+        "GET /v1/hkex/filings": {
+            "price_usd": "$0.01",
+            "sample_request": {
+                "query_params": "stock=0700&days=90&limit=10&lang=en",
+            },
+            "sample_response": {
+                "stock_code": "00700",
+                "ticker_hk": "0700.HK",
+                "stock_name": "TENCENT",
+                "hkex_stock_id": 7609,
+                "lang": "en",
+                "window_days": 90,
+                "count": 2,
+                "filings": [
+                    {
+                        "published_at": "18/11/2026 16:30",
+                        "title": "ANNOUNCEMENT OF THE RESULTS FOR THE THREE AND NINE MONTHS ENDED 30 SEPTEMBER 2026",
+                        "file_type": "PDF",
+                        "file_size": "520KB",
+                        "pdf_url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1118/2026111800448.pdf",
+                    }
+                ],
+                "fetched_at_utc": "2026-12-09T03:00:00+00:00",
+                "content_sha256": "example-sha256-digest",
+                "next_step_hint": "Pass any filing pdf_url to POST /v1/ocr/pdf ($0.015) for clean Markdown/table OCR or POST /v1/extract ($0.03) for structured financial intelligence JSON.",
             },
         },
         "POST /v1/search/cn": {
@@ -67,7 +130,11 @@ SAMPLES = {
             },
             "sample_response": {
                 "query": "HKMA stablecoin issuer licensing rules",
-                "effective_query": "HKMA stablecoin issuer licensing rules",
+                "queries_executed": [
+                    "HKMA stablecoin issuer licensing rules",
+                    "HKMA stablecoin issuer licensing rules 香港金管局 稳定币 牌照 发牌",
+                ],
+                "bilingual_expanded": True,
                 "scope": "regulatory",
                 "time_range": "month",
                 "count": 2,
@@ -82,10 +149,31 @@ SAMPLES = {
                         "score": 0.9412,
                     }
                 ],
+                "fetched_at_utc": "2026-12-09T03:00:00+00:00",
+                "content_sha256": "example-sha256-digest",
                 "cached": False,
-                "cache_ttl_seconds": 600,
-                "next_step_hint": "Pass any result url to POST /v1/wechat/raw ($0.008) for raw full text or POST /v1/extract ($0.03) for structured intelligence & scanned PDF Vision OCR.",
                 "elapsed_seconds": 1.18,
+            },
+        },
+        "POST /v1/ocr/pdf": {
+            "price_usd": "$0.015",
+            "sample_request": {
+                "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1118/2026111800448.pdf",
+                "max_pages": 6,
+                "force_vision": False,
+            },
+            "sample_response": {
+                "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1118/2026111800448.pdf",
+                "filename": "2026111800448.pdf",
+                "page_count": 32,
+                "pages_processed": 6,
+                "extraction_method": "glm_vision_ocr",
+                "markdown": "## Page 1\n\nTencent Holdings Limited — Third Quarter Results Announcement...",
+                "char_count": 9420,
+                "fetched_at_utc": "2026-12-09T03:00:00+00:00",
+                "content_sha256": "example-sha256-digest",
+                "cached": False,
+                "elapsed_seconds": 3.45,
             },
         },
         "POST /v1/extract": {

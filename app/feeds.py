@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 from html import unescape
 from typing import Any
 
+from .hk_data import sha256_payload, utc_now_iso
 from .telemetry import url_cache
 
 HK_TZ = timezone(timedelta(hours=8))
@@ -225,11 +226,14 @@ def run_hk_reg_feed(
         "keyword": kw,
         "count": len(deduped),
         "items": deduped,
+        "primary_source_urls": [FEED_CATALOG[sk][norm_lang]["url"] for sk in selected],
+        "fetched_at_utc": utc_now_iso(),
+        "content_sha256": sha256_payload(deduped),
         "cached": all_cached,
         "cache_ttl_seconds": url_cache.ttl_seconds,
         "next_step_hint": (
-            "Pass any item url to POST /v1/wechat/raw ($0.008) for raw full text or "
-            "POST /v1/extract ($0.03) for structured intelligence & scanned PDF Vision OCR."
+            "Pass any item url to POST /v1/wechat/raw ($0.008) for raw full text, "
+            "POST /v1/ocr/pdf ($0.015) for scanned PDF Markdown OCR, or POST /v1/extract ($0.03) for structured intelligence."
         ),
         "elapsed_seconds": round(time.time() - t0, 3),
     }

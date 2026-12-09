@@ -106,6 +106,19 @@ async function runPaidCall() {
   if (mode === "hkreg") {
     method = "GET";
     url = `${API_BASE}/v1/feeds/hk-reg?lang=en&limit=10`;
+  } else if (mode === "sfc") {
+    method = "GET";
+    url = `${API_BASE}/v1/hk/sfc-crypto?query=${encodeURIComponent(argValue("--query", "OSL"))}`;
+  } else if (mode === "hkex") {
+    method = "GET";
+    url = `${API_BASE}/v1/hkex/filings?stock=${encodeURIComponent(argValue("--stock", "0700"))}&limit=5`;
+  } else if (mode === "ocr") {
+    url = `${API_BASE}/v1/ocr/pdf`;
+    body = {
+      url: argValue("--url", "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1204/2026120401692.pdf"),
+      max_pages: 3,
+      force_vision: false,
+    };
   } else if (mode === "raw") {
     url = `${API_BASE}/v1/wechat/raw`;
     body = {

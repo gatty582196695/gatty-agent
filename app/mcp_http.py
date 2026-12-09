@@ -20,7 +20,7 @@ SUPPORTED_PROTOCOL_VERSIONS = (
     "2024-11-05",
 )
 DEFAULT_PROTOCOL_VERSION = "2025-03-26"
-MCP_SERVER_VERSION = "1.2.0"
+MCP_SERVER_VERSION = "1.3.0"
 
 router = APIRouter(tags=["Remote MCP (Streamable HTTP)"])
 
@@ -32,18 +32,14 @@ def _tool_definitions() -> list[dict[str, Any]]:
             "title": "Preview Health, Live SLA & Free Output Samples",
             "description": (
                 "FREE tool (no USDC required). Returns live GattyAgent network config, "
-                "real-time SLA telemetry (success rate, P50/P95 latency, cache stats), "
-                "USDC pricing for all 6 paid endpoints ($0.005-$0.50), and exact JSON sample payloads."
+                "real-time SLA telemetry, USDC pricing for all 9 paid endpoints ($0.005-$0.50), and exact JSON sample payloads."
             ),
             "inputSchema": {
                 "type": "object",
                 "properties": {},
                 "additionalProperties": False,
             },
-            "annotations": {
-                "readOnlyHint": True,
-                "openWorldHint": False,
-            },
+            "annotations": {"readOnlyHint": True, "openWorldHint": False},
         },
         {
             "name": "gatty_get_job_status",
@@ -61,221 +57,211 @@ def _tool_definitions() -> list[dict[str, Any]]:
                 "required": ["job_id", "read_token"],
                 "additionalProperties": False,
             },
-            "annotations": {
-                "readOnlyHint": True,
-                "openWorldHint": False,
-            },
+            "annotations": {"readOnlyHint": True, "openWorldHint": False},
         },
         {
             "name": "gatty_hk_regulatory_feed",
             "title": "Live Hong Kong Regulatory Feed: HKMA, SFC & HKEX ($0.005 USDC)",
             "description": (
                 f"PAID (${settings.price_hk_reg_usd} USDC via x402 on Base Mainnet; 10-min cache, HTTP 422 = $0). "
-                "Ultra-low-cost real-time Hong Kong financial & Asian crypto policy feed aggregating official "
-                "HKMA press releases & banking/stablecoin circulars, SFC enforcement & VATP notices, and HKEX news releases "
-                "in English or Chinese. Ideal for daily cron monitoring by crypto, equity, and compliance AI agents."
+                "Live official Hong Kong financial & Asian crypto policy feed: HKMA press releases & banking/stablecoin circulars, "
+                "SFC enforcement/VATP notices, and HKEX news releases in EN or ZH with SHA-256 provenance."
             ),
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "sources": {
-                        "type": "string",
-                        "default": "all",
-                        "description": "Comma-separated subset of: all, hkma, hkma_circulars, sfc, hkex.",
-                    },
-                    "lang": {
-                        "type": "string",
-                        "enum": ["en", "zh"],
-                        "default": "en",
-                        "description": "Feed language ('en' or 'zh').",
-                    },
-                    "limit": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 50,
-                        "default": 20,
-                        "description": "Maximum number of announcements to return (1-50).",
-                    },
-                    "keyword": {
-                        "type": "string",
-                        "default": "",
-                        "description": "Optional case-insensitive filter (e.g. stablecoin, RMB, AML, ETF, crypto, gold).",
-                    },
+                    "sources": {"type": "string", "default": "all", "description": "all or comma-separated: hkma, hkma_circulars, sfc, hkex."},
+                    "lang": {"type": "string", "enum": ["en", "zh"], "default": "en"},
+                    "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20},
+                    "keyword": {"type": "string", "default": "", "description": "Optional filter (e.g. stablecoin, RMB, AML, crypto, ETF)."},
                 },
                 "additionalProperties": False,
             },
-            "annotations": {
-                "readOnlyHint": True,
-                "openWorldHint": True,
-            },
+            "annotations": {"readOnlyHint": True, "openWorldHint": True},
         },
         {
-            "name": "gatty_raw_extract",
-            "title": "WeChat & Chinese Web Anti-Bot Raw Text Scraper ($0.008 USDC)",
+            "name": "gatty_sfc_crypto_compliance",
+            "title": "Hong Kong SFC Licensed & Suspicious Crypto Exchanges Check ($0.008 USDC)",
             "description": (
-                f"PAID (${settings.price_raw_usd} USDC via x402 on Base Mainnet; HTTP 422 failure = zero charge). "
-                "Ultra-fast (<2s) anti-bot bypass scraper for WeChat Official Account articles (mp.weixin.qq.com), "
-                "China news pages, HKEX/HKMA links, and PDFs. Returns clean text + title/publisher/date (zero LLM, 10-min cache)."
-            ),
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "url": {
-                        "type": "string",
-                        "description": "Public HTTP(S) URL: mp.weixin.qq.com article, PDF link, or Chinese/HK web page.",
-                    }
-                },
-                "required": ["url"],
-                "additionalProperties": False,
-            },
-            "annotations": {
-                "readOnlyHint": True,
-                "openWorldHint": True,
-            },
-        },
-        {
-            "name": "gatty_search_cn",
-            "title": "Greater China, Hong Kong & Asian Policy Live Search ($0.01 USDC)",
-            "description": (
-                f"PAID (${settings.price_search_cn_usd} USDC via x402 on Base Mainnet; 10-min cache, HTTP 422 = $0). "
-                "Fast bilingual live search for China news, Hong Kong stocks (HKEX), HKMA/SFC/CSRC/PBOC regulatory updates, "
-                "Asian crypto policy, DeepSeek/Alibaba/Tencent tech & earnings. Zero LLM latency (1-2s); chain URLs into gatty_raw_extract."
+                f"PAID (${settings.price_sfc_crypto_usd} USDC via x402 on Base Mainnet; cached, HTTP 422 = $0). "
+                "Query official Hong Kong SFC Virtual Asset Trading Platform (VATP) compliance registries: "
+                "licensed crypto exchanges, active applicants, closing-down platforms, removed applicants, and the official "
+                "Suspicious Virtual Asset Trading Platforms alert blacklist. Instant compliance verdict + SHA-256 provenance."
             ),
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "query": {
                         "type": "string",
-                        "description": "English or Chinese search query (e.g. 'HKMA stablecoin licensing' or 'DeepSeek release').",
-                    },
-                    "scope": {
-                        "type": "string",
-                        "enum": ["all", "regulatory", "finance", "tech"],
-                        "default": "all",
-                        "description": "Optional domain boost ('all', 'regulatory', 'finance', 'tech').",
-                    },
-                    "time_range": {
-                        "type": "string",
-                        "enum": ["", "day", "week", "month", "year"],
                         "default": "",
-                        "description": "Optional recency filter.",
+                        "description": "Optional exchange/company/domain lookup (e.g. 'OSL', 'HashKey', 'Hyperliquid', 'BTCC'). Leave empty to list registries.",
                     },
-                    "max_results": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 10,
-                        "default": 8,
+                    "category": {
+                        "type": "string",
+                        "enum": ["all", "licensed", "applicants", "closing_down", "removed", "suspicious"],
+                        "default": "all",
                     },
                 },
-                "required": ["query"],
                 "additionalProperties": False,
             },
-            "annotations": {
-                "readOnlyHint": True,
-                "openWorldHint": True,
-            },
+            "annotations": {"readOnlyHint": True, "openWorldHint": True},
         },
         {
-            "name": "gatty_extract_article",
-            "title": "Structured WeChat & Scanned Chinese PDF Vision OCR Extractor ($0.03 USDC)",
+            "name": "gatty_raw_extract",
+            "title": "WeChat & Chinese Web Anti-Bot Raw Scraper + Optional Image OCR ($0.008 USDC)",
             "description": (
-                f"PAID (${settings.price_extract_usd} USDC via x402 on Base Mainnet; HTTP 422 failure = zero charge). "
-                "Extracts WeChat Official Account articles (mp.weixin.qq.com), scanned/image Chinese & HK regulatory PDFs "
-                "(PyMuPDF + Vision OCR fallback), and China/HK web pages into structured summary, key facts, entities, and market implications."
+                f"PAID (${settings.price_raw_usd} USDC via x402 on Base Mainnet; HTTP 422 = $0). "
+                "Ultra-fast (<2s) anti-bot bypass scraper for WeChat Official Account articles (mp.weixin.qq.com), "
+                "China/HK news pages, and PDFs. Set ocr_images=true to also Vision-OCR embedded WeChat screenshots/tables."
             ),
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "url": {
-                        "type": "string",
-                        "description": "Public URL (mp.weixin.qq.com article, PDF link, or web page).",
-                    },
-                    "lang": {
-                        "type": "string",
-                        "enum": ["en", "zh", "bilingual"],
-                        "default": "en",
-                        "description": "Output language for summary, key facts, and implications.",
-                    },
-                    "include_markdown": {
+                    "url": {"type": "string", "description": "Public URL: mp.weixin.qq.com article, PDF link, or China/HK web page."},
+                    "ocr_images": {
                         "type": "boolean",
-                        "default": True,
-                        "description": "Whether to include cleaned full text (up to 12,000 chars).",
+                        "default": False,
+                        "description": "When true on WeChat articles, also Vision-OCR up to 3 embedded content images/charts/tables.",
                     },
                 },
                 "required": ["url"],
                 "additionalProperties": False,
             },
-            "annotations": {
-                "readOnlyHint": True,
-                "openWorldHint": True,
+            "annotations": {"readOnlyHint": True, "openWorldHint": True},
+        },
+        {
+            "name": "gatty_hkex_filings",
+            "title": "HKEXnews Listed Company Filings & Direct PDFs ($0.01 USDC)",
+            "description": (
+                f"PAID (${settings.price_hkex_filings_usd} USDC via x402 on Base Mainnet; 10-min cache, HTTP 422 = $0). "
+                "Official HKEXnews (披露易) Hong Kong listed company filings search across 17,000+ active SEHK securities "
+                "(e.g. '0700' Tencent, '9988' Alibaba, '1810' Xiaomi, '3690' Meituan). Returns earnings, buybacks, and direct PDF URLs ready for gatty_ocr_pdf."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "stock": {"type": "string", "description": "HKEX stock code (e.g. '0700', '9988', '00700.HK') or English company name (e.g. 'TENCENT')."},
+                    "days": {"type": "integer", "minimum": 1, "maximum": 365, "default": 90, "description": "Lookback window in days (1-365)."},
+                    "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 15, "description": "Max filings (1-50)."},
+                    "keyword": {"type": "string", "default": "", "description": "Optional title filter (e.g. results, annual, interim, buy-back)."},
+                    "lang": {"type": "string", "enum": ["en", "zh"], "default": "en"},
+                },
+                "required": ["stock"],
+                "additionalProperties": False,
             },
+            "annotations": {"readOnlyHint": True, "openWorldHint": True},
+        },
+        {
+            "name": "gatty_search_cn",
+            "title": "True Bilingual EN+ZH Greater China & HK Live Search ($0.01 USDC)",
+            "description": (
+                f"PAID (${settings.price_search_cn_usd} USDC via x402 on Base Mainnet; 10-min cache, HTTP 422 = $0). "
+                "Bilingual live search with automatic EN->ZH financial/regulatory term expansion for China news, HKEX stocks, "
+                "HKMA/SFC/CSRC/PBOC policy, Asian crypto rules, and Chinese tech (DeepSeek, Alibaba, Tencent)."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "description": "English or Chinese search query."},
+                    "scope": {"type": "string", "enum": ["all", "regulatory", "finance", "tech"], "default": "all"},
+                    "time_range": {"type": "string", "enum": ["", "day", "week", "month", "year"], "default": ""},
+                    "max_results": {"type": "integer", "minimum": 1, "maximum": 10, "default": 8},
+                },
+                "required": ["query"],
+                "additionalProperties": False,
+            },
+            "annotations": {"readOnlyHint": True, "openWorldHint": True},
+        },
+        {
+            "name": "gatty_ocr_pdf",
+            "title": "Pure Scanned Chinese/English PDF Vision OCR to Markdown ($0.015 USDC)",
+            "description": (
+                f"PAID (${settings.price_ocr_pdf_usd} USDC via x402 on Base Mainnet; 10-min cache, HTTP 422 = $0). "
+                "Dedicated pure PDF -> clean Markdown/table OCR (PyMuPDF + Vision OCR fallback or force_vision=true) without extra LLM summary markup. "
+                "Ideal for scanned HKEX filings, HKMA/SFC/CSRC circulars, financial reports, and Chinese contracts."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "url": {"type": "string", "description": "Direct public PDF URL (e.g. HKEXnews filing PDF or regulatory circular)."},
+                    "max_pages": {"type": "integer", "minimum": 1, "maximum": 15, "default": 8, "description": "Max pages to extract (vision OCR capped at 6 pages)."},
+                    "force_vision": {"type": "boolean", "default": False, "description": "Force Vision OCR even if text layer exists (useful for complex tables/stamps)."},
+                },
+                "required": ["url"],
+                "additionalProperties": False,
+            },
+            "annotations": {"readOnlyHint": True, "openWorldHint": True},
+        },
+        {
+            "name": "gatty_extract_article",
+            "title": "Structured WeChat & Scanned Chinese PDF Intelligence JSON ($0.03 USDC)",
+            "description": (
+                f"PAID (${settings.price_extract_usd} USDC via x402 on Base Mainnet; HTTP 422 = $0). "
+                "Extracts WeChat articles (mp.weixin.qq.com), scanned/text Chinese & HK regulatory PDFs (Vision OCR), "
+                "and web pages into structured summary, key facts, entities, and market implications."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "url": {"type": "string", "description": "Public URL (mp.weixin.qq.com article, PDF link, or web page)."},
+                    "lang": {"type": "string", "enum": ["en", "zh", "bilingual"], "default": "en"},
+                    "include_markdown": {"type": "boolean", "default": True},
+                },
+                "required": ["url"],
+                "additionalProperties": False,
+            },
+            "annotations": {"readOnlyHint": True, "openWorldHint": True},
         },
         {
             "name": "gatty_factcheck",
-            "title": "Bilingual EN/ZH Multi-Source Regulatory & News Fact-Checker ($0.10 USDC)",
+            "title": "Bilingual EN/ZH Multi-Source Fact-Checker ($0.10 USDC)",
             "description": (
                 f"PAID (${settings.price_factcheck_usd} USDC via x402 on Base Mainnet). "
-                "Verifies claims, HKMA/SFC/HKEX/CSRC/PBOC regulatory disclosures, Asian crypto policy rumors, or Greater China corporate news "
-                "across live English & Chinese sources. Returns strict verified/conflicting/unverifiable verdict, confidence, timeline, and cited URLs."
+                "Verifies claims, HKMA/SFC/HKEX/CSRC/PBOC disclosures, Asian crypto rumors, or Greater China corporate news "
+                "across live English & Chinese sources with strict verdict, confidence, timeline, and cited URLs."
             ),
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "claim": {"type": "string", "description": "Claim or headline to verify (min 6 chars)."},
-                    "context": {"type": "string", "default": "", "description": "Optional disambiguation context."},
-                    "lang": {
-                        "type": "string",
-                        "enum": ["en", "zh", "bilingual"],
-                        "default": "en",
-                    },
-                    "time_range": {
-                        "type": "string",
-                        "enum": ["", "day", "week", "month", "year"],
-                        "default": "",
-                    },
+                    "context": {"type": "string", "default": ""},
+                    "lang": {"type": "string", "enum": ["en", "zh", "bilingual"], "default": "en"},
+                    "time_range": {"type": "string", "enum": ["", "day", "week", "month", "year"], "default": ""},
                 },
                 "required": ["claim"],
                 "additionalProperties": False,
             },
-            "annotations": {
-                "readOnlyHint": True,
-                "openWorldHint": True,
-            },
+            "annotations": {"readOnlyHint": True, "openWorldHint": True},
         },
         {
             "name": "gatty_deep_research",
             "title": "Async Multi-Angle Institutional Deep Research Dossier ($0.50 USDC)",
             "description": (
                 f"PAID (${settings.price_deep_research_usd} USDC via x402 on Base Mainnet). "
-                "Launches an autonomous 4-6 angle bilingual EN/ZH institutional research job (WeChat, PDFs, regulatory filings, HKEX/China news). "
-                "Returns 202 with job_id and read_token; poll with free gatty_get_job_status until completed (45-180s)."
+                "Launches an autonomous 4-6 angle bilingual EN/ZH institutional research job; returns 202 with job_id and read_token for free polling."
             ),
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "topic": {"type": "string", "description": "Research topic (min 6 chars)."},
-                    "focus": {"type": "string", "default": "", "description": "Optional focus angles or sub-questions."},
-                    "lang": {
-                        "type": "string",
-                        "enum": ["en", "zh", "bilingual"],
-                        "default": "en",
-                    },
+                    "focus": {"type": "string", "default": ""},
+                    "lang": {"type": "string", "enum": ["en", "zh", "bilingual"], "default": "en"},
                 },
                 "required": ["topic"],
                 "additionalProperties": False,
             },
-            "annotations": {
-                "readOnlyHint": True,
-                "openWorldHint": True,
-            },
+            "annotations": {"readOnlyHint": True, "openWorldHint": True},
         },
     ]
 
 
 _PAID_TOOL_ROUTE_MAP: dict[str, tuple[str, str]] = {
     "gatty_hk_regulatory_feed": ("GET", "/v1/feeds/hk-reg"),
+    "gatty_sfc_crypto_compliance": ("GET", "/v1/hk/sfc-crypto"),
     "gatty_raw_extract": ("POST", "/v1/wechat/raw"),
+    "gatty_hkex_filings": ("GET", "/v1/hkex/filings"),
     "gatty_search_cn": ("POST", "/v1/search/cn"),
+    "gatty_ocr_pdf": ("POST", "/v1/ocr/pdf"),
     "gatty_extract_article": ("POST", "/v1/extract"),
     "gatty_factcheck": ("POST", "/v1/factcheck"),
     "gatty_deep_research": ("POST", "/v1/research/deep"),
@@ -302,10 +288,9 @@ def _extract_payment_header(request: Request, params: dict[str, Any]) -> str | N
         if isinstance(x402_pay, str) and x402_pay.strip():
             return x402_pay.strip()
         if isinstance(x402_pay, dict):
-            encoded = base64.b64encode(
+            return base64.b64encode(
                 json.dumps(x402_pay, separators=(",", ":")).encode("utf-8")
             ).decode("ascii")
-            return encoded
     return None
 
 
@@ -322,8 +307,11 @@ def _build_health_snapshot() -> dict[str, Any]:
         "zero_charge_on_422": True,
         "pricing_usdc": {
             "GET /v1/feeds/hk-reg": f"${settings.price_hk_reg_usd}",
+            "GET /v1/hk/sfc-crypto": f"${settings.price_sfc_crypto_usd}",
             "POST /v1/wechat/raw": f"${settings.price_raw_usd}",
+            "GET /v1/hkex/filings": f"${settings.price_hkex_filings_usd}",
             "POST /v1/search/cn": f"${settings.price_search_cn_usd}",
+            "POST /v1/ocr/pdf": f"${settings.price_ocr_pdf_usd}",
             "POST /v1/extract": f"${settings.price_extract_usd}",
             "POST /v1/factcheck": f"${settings.price_factcheck_usd}",
             "POST /v1/research/deep": f"${settings.price_deep_research_usd}",
@@ -437,20 +425,14 @@ async def _handle_jsonrpc_message(
             "id": req_id,
             "result": {
                 "protocolVersion": negotiated,
-                "capabilities": {
-                    "tools": {"listChanged": False},
-                },
-                "serverInfo": {
-                    "name": "gatty-agent-mcp",
-                    "version": MCP_SERVER_VERSION,
-                },
+                "capabilities": {"tools": {"listChanged": False}},
+                "serverInfo": {"name": "gatty-agent-mcp", "version": MCP_SERVER_VERSION},
                 "instructions": (
-                    "GattyAgent provides live Hong Kong regulatory feeds (HKMA/SFC/HKEX, $0.005), "
-                    "WeChat Official Account (mp.weixin.qq.com) anti-bot scraping ($0.008), "
-                    "Greater China/HK bilingual live search ($0.01), scanned Chinese/HK PDF Vision OCR ($0.03), "
-                    "and bilingual EN/ZH fact-checking ($0.10) & deep research ($0.50). "
-                    "Call gatty_preview_samples for free first. Paid tools settle per call in Base Mainnet USDC via x402 v2 "
-                    "(HTTP 422 failures never settle / zero charge)."
+                    "GattyAgent is the Greater China & Hong Kong financial/crypto compliance and Chinese OCR x402 API ($0.005-$0.50 Base Mainnet USDC): "
+                    "live HKMA/SFC/HKEX feeds ($0.005), SFC licensed & suspicious crypto exchanges check ($0.008), "
+                    "WeChat anti-bot scraping + image OCR ($0.008), HKEXnews listed company filings ($0.01), "
+                    "true bilingual EN+ZH China search ($0.01), pure scanned PDF Vision OCR to Markdown ($0.015), "
+                    "and structured extraction/fact-check/deep research. Call gatty_preview_samples for free first; HTTP 422 = $0 charged."
                 ),
             },
         }
@@ -459,11 +441,7 @@ async def _handle_jsonrpc_message(
         return {"jsonrpc": "2.0", "id": req_id, "result": {}}
 
     if method == "tools/list":
-        return {
-            "jsonrpc": "2.0",
-            "id": req_id,
-            "result": {"tools": _tool_definitions()},
-        }
+        return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": _tool_definitions()}}
 
     if method == "resources/list":
         return {"jsonrpc": "2.0", "id": req_id, "result": {"resources": []}}
@@ -478,20 +456,12 @@ async def _handle_jsonrpc_message(
             arguments = {}
 
         if tool_name == "gatty_preview_samples":
-            combined = {
-                "health": _build_health_snapshot(),
-                "samples": SAMPLES,
-            }
+            combined = {"health": _build_health_snapshot(), "samples": SAMPLES}
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,
                 "result": {
-                    "content": [
-                        {
-                            "type": "text",
-                            "text": json.dumps(combined, indent=2, ensure_ascii=False),
-                        }
-                    ],
+                    "content": [{"type": "text", "text": json.dumps(combined, indent=2, ensure_ascii=False)}],
                     "isError": False,
                 },
             }
@@ -504,9 +474,7 @@ async def _handle_jsonrpc_message(
                     "jsonrpc": "2.0",
                     "id": req_id,
                     "result": {
-                        "content": [
-                            {"type": "text", "text": "Both job_id and read_token are required."}
-                        ],
+                        "content": [{"type": "text", "text": "Both job_id and read_token are required."}],
                         "isError": True,
                     },
                 }
@@ -533,20 +501,14 @@ async def _handle_jsonrpc_message(
                 "jsonrpc": "2.0",
                 "id": req_id,
                 "result": {
-                    "content": [
-                        {"type": "text", "text": json.dumps(job, indent=2, ensure_ascii=False)}
-                    ],
+                    "content": [{"type": "text", "text": json.dumps(job, indent=2, ensure_ascii=False)}],
                     "isError": False,
                 },
             }
 
         if tool_name in _PAID_TOOL_ROUTE_MAP:
             tool_result = await _dispatch_paid_tool(request, tool_name, arguments, params)
-            return {
-                "jsonrpc": "2.0",
-                "id": req_id,
-                "result": tool_result,
-            }
+            return {"jsonrpc": "2.0", "id": req_id, "result": tool_result}
 
         return {
             "jsonrpc": "2.0",
@@ -565,10 +527,7 @@ async def _handle_jsonrpc_message(
 async def mcp_get(request: Request):
     accept = (request.headers.get("accept") or "").lower()
     if "text/event-stream" in accept:
-        return Response(
-            status_code=405,
-            headers={"Allow": "POST, DELETE, OPTIONS"},
-        )
+        return Response(status_code=405, headers={"Allow": "POST, DELETE, OPTIONS"})
     return JSONResponse(
         content={
             "name": "gatty-agent-mcp",
@@ -579,6 +538,7 @@ async def mcp_get(request: Request):
             "tools": [t["name"] for t in _tool_definitions()],
             "stdio_bridge": "npx -y @gattycheng/gatty-agent-mcp",
             "glama_listing": "https://glama.ai/mcp/servers/gatty582196695/gatty-agent",
+            "glama_connector": "https://glama.ai/mcp/connectors/io.github.gatty582196695/gatty-agent",
             "x402_manifest": f"{settings.public_base_url}/.well-known/x402.json",
             "agent_card": f"{settings.public_base_url}/.well-known/agent.json",
         },
@@ -598,11 +558,7 @@ async def mcp_post(request: Request):
     except Exception:
         return JSONResponse(
             status_code=400,
-            content={
-                "jsonrpc": "2.0",
-                "id": None,
-                "error": {"code": -32700, "message": "Parse error: invalid JSON body"},
-            },
+            content={"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error: invalid JSON body"}},
         )
 
     proto_ver = request.headers.get("mcp-protocol-version")
@@ -613,11 +569,7 @@ async def mcp_post(request: Request):
         if not body:
             return JSONResponse(
                 status_code=400,
-                content={
-                    "jsonrpc": "2.0",
-                    "id": None,
-                    "error": {"code": -32600, "message": "Empty JSON-RPC batch"},
-                },
+                content={"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Empty JSON-RPC batch"}},
             )
         responses = []
         for item in body:
@@ -625,27 +577,12 @@ async def mcp_post(request: Request):
             if res is not None:
                 responses.append(res)
         if not responses:
-            return Response(
-                status_code=202,
-                headers={"MCP-Protocol-Version": proto_ver},
-            )
-        return JSONResponse(
-            content=responses,
-            headers={"MCP-Protocol-Version": proto_ver},
-        )
+            return Response(status_code=202, headers={"MCP-Protocol-Version": proto_ver})
+        return JSONResponse(content=responses, headers={"MCP-Protocol-Version": proto_ver})
 
     res = await _handle_jsonrpc_message(request, body)
     if res is None:
-        return Response(
-            status_code=202,
-            headers={"MCP-Protocol-Version": proto_ver},
-        )
-    if (
-        isinstance(res.get("result"), dict)
-        and isinstance(res["result"].get("protocolVersion"), str)
-    ):
+        return Response(status_code=202, headers={"MCP-Protocol-Version": proto_ver})
+    if isinstance(res.get("result"), dict) and isinstance(res["result"].get("protocolVersion"), str):
         proto_ver = res["result"]["protocolVersion"]
-    return JSONResponse(
-        content=res,
-        headers={"MCP-Protocol-Version": proto_ver},
-    )
+    return JSONResponse(content=res, headers={"MCP-Protocol-Version": proto_ver})

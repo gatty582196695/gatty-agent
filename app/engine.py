@@ -1,15 +1,78 @@
 from __future__ import annotations
 
+import re
 import time
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from .config import settings
-from .extractor import extract_url
+from .extractor import extract_pdf_markdown, extract_url
+from .hk_data import sha256_payload, utc_now_iso
 from .jobs import job_store
 from .llm import chat_json
 from .search import multi_source_gather, tavily_search
 from .telemetry import normalize_url_for_cache, url_cache
+
+# Zero-latency EN -> ZH financial, regulatory, crypto & tech bilingual expansion dictionary
+_EN_ZH_TERMS: tuple[tuple[str, str], ...] = (
+    ("hkma", "香港金管局"),
+    ("sfc", "香港证监会"),
+    ("hkex", "港交所"),
+    ("csrc", "中国证监会"),
+    ("pboc", "中国人民银行"),
+    ("stablecoin", "稳定币"),
+    ("vatp", "虚拟资产交易平台"),
+    ("crypto", "虚拟资产 加密货币"),
+    ("bitcoin", "比特币"),
+    ("etf", "ETF 交易所买卖基金"),
+    ("tencent", "腾讯"),
+    ("alibaba", "阿里巴巴"),
+    ("meituan", "美团"),
+    ("xiaomi", "小米"),
+    ("byd", "比亚迪"),
+    ("baidu", "百度"),
+    ("jd.com", "京东"),
+    ("pinduoduo", "拼多多"),
+    ("huawei", "华为"),
+    ("smic", "中芯国际"),
+    ("catl", "宁德时代"),
+    ("deepseek", "DeepSeek 深度求索"),
+    ("wechat", "微信公众号"),
+    ("hsbc", "汇丰"),
+    ("earnings", "财报 业绩"),
+    ("results", "业绩 公告"),
+    ("dividend", "派息 分红"),
+    ("buyback", "回购"),
+    ("ipo", "上市 招股"),
+    ("rate cut", "降息"),
+    ("stimulus", "刺激政策"),
+    ("tariff", "关税"),
+    ("rmb", "人民币"),
+    ("cnh", "离岸人民币"),
+    ("aml", "反洗钱"),
+    ("sanctions", "制裁"),
+    ("licensing", "牌照 发牌"),
+    ("regulation", "监管 政策"),
+    ("semiconductor", "半导体 芯片"),
+)
+
+
+def _build_bilingual_zh_query(clean_q: str) -> str:
+    """If the query is ASCII/English and matches Greater China finance/tech terms, build a complementary ZH search query."""
+    if any("\u4e00" <= ch <= "\u9fff" for ch in clean_q):
+        return ""
+    low = clean_q.lower()
+    zh_hits: list[str] = []
+    for en_term, zh_term in _EN_ZH_TERMS:
+        if re.search(rf"(?<![a-z0-9]){re.escape(en_term)}(?![a-z0-9])", low):
+            if zh_term not in zh_hits:
+                zh_hits.append(zh_term)
+        if len(zh_hits) >= 4:
+            break
+    if not zh_hits:
+        return ""
+    return f"{clean_q} {' '.join(zh_hits)}"
 
 DISCLAIMER = (
     "Informational and research intelligence only; not licensed financial, legal, "
@@ -44,24 +107,25 @@ def _format_evidence_pack(items: list[dict[str, Any]], max_chars: int = 18000) -
     return "\n---\n".join(blocks)
 
 
-def run_raw_extract(url: str) -> dict[str, Any]:
-    """$0.008 endpoint: Pure ultra-fast WeChat (mp.weixin.qq.com), Chinese/HK web, and PDF clean text + metadata extraction (zero LLM, zero Tavily, 10-min cache)."""
+def run_raw_extract(url: str, *, ocr_images: bool = False) -> dict[str, Any]:
+    """$0.008 endpoint: Pure ultra-fast WeChat (mp.weixin.qq.com), China/HK web, and PDF clean text + metadata (optional embedded image Vision OCR, 10-min cache)."""
     t0 = time.time()
     norm = normalize_url_for_cache(url)
-    cache_key = ("raw", norm)
+    cache_key = ("raw", norm, bool(ocr_images))
     cached_hit = url_cache.get(cache_key)
     if cached_hit is not None:
         cached_hit["cached"] = True
         cached_hit["elapsed_seconds"] = round(time.time() - t0, 3)
         return cached_hit
 
-    raw = extract_url(url, allow_jina_fallback=True)
+    raw = extract_url(url, allow_jina_fallback=True, ocr_images=bool(ocr_images))
     if not raw.get("ok"):
         raise ValueError(raw.get("error") or "Extraction failed")
 
     article_text = raw["text"]
     out: dict[str, Any] = {
         "url": raw.get("url"),
+        "primary_source_url": raw.get("url"),
         "source_type": raw.get("source_type"),
         "extraction_method": raw.get("method"),
         "title": raw.get("title") or "",
@@ -69,7 +133,50 @@ def run_raw_extract(url: str) -> dict[str, Any]:
         "published_at": raw.get("published_at") or "",
         "clean_text": article_text,
         "char_count": len(article_text),
+        "fetched_at_utc": utc_now_iso(),
+        "content_sha256": sha256_payload({"url": raw.get("url"), "text": article_text, "image_ocr_text": raw.get("image_ocr_text", "")}),
         "cached": False,
+        "elapsed_seconds": round(time.time() - t0, 2),
+    }
+    if ocr_images:
+        out["image_ocr_text"] = raw.get("image_ocr_text") or ""
+        out["images_processed"] = int(raw.get("images_processed") or 0)
+    url_cache.set(cache_key, out)
+    return out
+
+
+def run_ocr_pdf(
+    url: str,
+    *,
+    max_pages: int = 8,
+    force_vision: bool = False,
+) -> dict[str, Any]:
+    """$0.015 endpoint: Pure high-accuracy Scanned Chinese/English/Table PDF -> Clean Markdown OCR (no LLM summary markup, 10-min cache, 422 = $0)."""
+    t0 = time.time()
+    norm = normalize_url_for_cache(url)
+    clamped_pages = max(1, min(int(max_pages or 8), 15))
+    cache_key = ("ocr_pdf", norm, clamped_pages, bool(force_vision))
+    cached_hit = url_cache.get(cache_key)
+    if cached_hit is not None:
+        cached_hit["cached"] = True
+        cached_hit["elapsed_seconds"] = round(time.time() - t0, 3)
+        return cached_hit
+
+    res = extract_pdf_markdown(url, max_pages=clamped_pages, force_vision=bool(force_vision))
+    md = res["markdown"]
+    out: dict[str, Any] = {
+        "url": res["url"],
+        "primary_source_url": res["url"],
+        "filename": res["filename"],
+        "page_count": res["page_count"],
+        "pages_processed": res["pages_processed"],
+        "extraction_method": res["extraction_method"],
+        "markdown": md,
+        "char_count": len(md),
+        "fetched_at_utc": utc_now_iso(),
+        "content_sha256": sha256_payload({"url": res["url"], "markdown": md}),
+        "cached": False,
+        "cache_ttl_seconds": url_cache.ttl_seconds,
         "elapsed_seconds": round(time.time() - t0, 2),
     }
     url_cache.set(cache_key, out)
@@ -83,7 +190,7 @@ def run_search_cn(
     time_range: str = "",
     max_results: int = 8,
 ) -> dict[str, Any]:
-    """$0.01 endpoint: Fast Greater China / Hong Kong / Asian regulatory & finance web search (zero LLM, 10-min cache)."""
+    """$0.01 endpoint: True bilingual EN+ZH Greater China / Hong Kong / Asian regulatory & finance live search (zero LLM, 10-min cache)."""
     t0 = time.time()
     clean_q = (query or "").strip()
     if len(clean_q) < 2:
@@ -113,16 +220,45 @@ def run_search_cn(
         if not any(k in low for k in ("china", "wechat", "deepseek", "alibaba", "tencent", "ai")):
             effective_query = f"{clean_q} (China AI OR tech OR WeChat OR DeepSeek OR Alibaba OR Tencent)"
 
-    raw_items = tavily_search(
-        effective_query,
-        max_results=clamped_max,
-        time_range=norm_tr,
-    )
+    zh_boost_query = _build_bilingual_zh_query(clean_q)
+    queries_executed = [effective_query]
+    raw_items: list[dict[str, Any]] = []
+
+    if zh_boost_query:
+        queries_executed.append(zh_boost_query)
+        with ThreadPoolExecutor(max_workers=2) as ex:
+            f_en = ex.submit(tavily_search, effective_query, max_results=clamped_max, time_range=norm_tr)
+            f_zh = ex.submit(tavily_search, zh_boost_query, max_results=max(4, clamped_max // 2), time_range=norm_tr)
+            for fut in (f_en, f_zh):
+                try:
+                    raw_items.extend(fut.result())
+                except Exception:
+                    continue
+    else:
+        raw_items = tavily_search(
+            effective_query,
+            max_results=clamped_max,
+            time_range=norm_tr,
+        )
+
     if not raw_items:
         raise ValueError("No live search results returned for this query")
 
+    # Deduplicate by URL, preserve highest score while maintaining bilingual mix
+    seen_u: set[str] = set()
+    deduped: list[dict[str, Any]] = []
+    raw_items.sort(key=lambda x: float(x.get("score") or 0.0), reverse=True)
+    for it in raw_items:
+        u = (it.get("url") or "").strip()
+        if not u or u in seen_u:
+            continue
+        seen_u.add(u)
+        deduped.append(it)
+        if len(deduped) >= clamped_max:
+            break
+
     results: list[dict[str, Any]] = []
-    for idx, it in enumerate(raw_items, 1):
+    for idx, it in enumerate(deduped, 1):
         u = it.get("url") or ""
         host = urllib.parse.urlparse(u).netloc.lower().replace("www.", "") if u else ""
         results.append(
@@ -139,16 +275,19 @@ def run_search_cn(
 
     out: dict[str, Any] = {
         "query": clean_q,
-        "effective_query": effective_query,
+        "queries_executed": queries_executed,
+        "bilingual_expanded": bool(zh_boost_query),
         "scope": norm_scope,
         "time_range": norm_tr,
         "count": len(results),
         "results": results,
+        "fetched_at_utc": utc_now_iso(),
+        "content_sha256": sha256_payload(results),
         "cached": False,
         "cache_ttl_seconds": url_cache.ttl_seconds,
         "next_step_hint": (
-            "Pass any result url to POST /v1/wechat/raw ($0.008) for raw full text or "
-            "POST /v1/extract ($0.03) for structured intelligence & scanned PDF Vision OCR."
+            "Pass any result url to POST /v1/wechat/raw ($0.008) for raw full text, "
+            "POST /v1/ocr/pdf ($0.015) for scanned PDF Markdown OCR, or POST /v1/extract ($0.03) for structured intelligence."
         ),
         "elapsed_seconds": round(time.time() - t0, 2),
     }
@@ -172,7 +311,7 @@ def run_extract(
         cached_hit["elapsed_seconds"] = round(time.time() - t0, 3)
         return cached_hit
 
-    raw_cache_key = ("raw", norm)
+    raw_cache_key = ("raw", norm, False)
     cached_raw = url_cache.get(raw_cache_key)
     if cached_raw is not None:
         raw = {
@@ -229,6 +368,7 @@ def run_extract(
 
     out: dict[str, Any] = {
         "url": raw.get("url"),
+        "primary_source_url": raw.get("url"),
         "source_type": raw.get("source_type"),
         "extraction_method": raw.get("method"),
         "title": structured.get("title") or raw.get("title") or "",
@@ -240,6 +380,8 @@ def run_extract(
         "entities": structured.get("entities") or [],
         "implications": structured.get("regulatory_or_market_implications") or "",
         "char_count": len(article_text),
+        "fetched_at_utc": utc_now_iso(),
+        "content_sha256": sha256_payload({"url": raw.get("url"), "summary": structured.get("summary") or "", "key_facts": structured.get("key_facts") or []}),
         "cached": False,
         "elapsed_seconds": round(time.time() - t0, 2),
         "disclaimer": DISCLAIMER,

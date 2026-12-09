@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GattyAgent — Hong Kong Regulatory Feeds, WeChat Scraper &amp; Chinese PDF OCR x402 API</title>
+  <title>GattyAgent — Hong Kong Crypto Compliance, HKEX Filings, WeChat Scraper &amp; PDF OCR x402 API</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <meta name="description" content="Pay-per-call x402 intelligence API ($0.005-$0.50 Base Mainnet USDC): live HKMA/SFC/HKEX regulatory feeds, WeChat (mp.weixin.qq.com) anti-bot scraping, China/HK live search, scanned Chinese PDF Vision OCR, and bilingual EN/ZH fact-checking & deep research. HTTP 422 = $0 charged." />
+  <meta name="description" content="Pay-per-call x402 intelligence infrastructure ($0.005-$0.50 Base Mainnet USDC): Hong Kong SFC licensed & suspicious crypto exchange check, HKEXnews 17,000+ stock filings, HKMA/SFC/HKEX live feeds, WeChat anti-bot scraping + image OCR, pure scanned PDF Vision OCR, and bilingual EN+ZH search. SHA-256 provenance; HTTP 422 = $0." />
   <style>
     :root {
       --bg: #080c14;
@@ -32,7 +32,7 @@
     a { color: var(--cyan); text-decoration: none; }
     a:hover { text-decoration: underline; }
     code, pre { font-family: var(--mono); }
-    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
 
     header {
       position: sticky; top: 0; z-index: 20;
@@ -62,14 +62,14 @@
     .nav-links a { color: var(--muted); }
     .nav-links a:hover { color: var(--text); text-decoration: none; }
 
-    .hero { padding: 42px 0 26px; }
+    .hero { padding: 40px 0 24px; }
     .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
     h1 {
       font-size: clamp(28px, 4vw, 42px); font-weight: 800; letter-spacing: -0.025em;
       line-height: 1.18; margin-bottom: 14px;
     }
     h1 span { color: var(--cyan); }
-    .lead { color: var(--muted); font-size: 15.5px; max-width: 840px; margin-bottom: 20px; }
+    .lead { color: var(--muted); font-size: 15.5px; max-width: 880px; margin-bottom: 20px; }
     .discovery-bar {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
@@ -78,12 +78,12 @@
     .discovery-bar code { color: #e2e8f0; font-size: 12px; }
     .sep { color: #334155; }
 
-    section { margin-bottom: 38px; }
+    section { margin-bottom: 36px; }
     h2 { font-size: 20px; font-weight: 700; margin-bottom: 14px; letter-spacing: -0.01em; }
-    .grid-6 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-9 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 18px; display: flex; flex-direction: column; gap: 10px;
+      padding: 18px; display: flex; flex-direction: column; gap: 9px;
     }
     .card.highlight { border-color: rgba(56, 189, 248, 0.42); }
     .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -92,17 +92,13 @@
       padding: 3px 8px; border-radius: 6px;
       background: rgba(56, 189, 248, 0.16); color: var(--cyan);
     }
-    .method-get {
-      background: rgba(34, 197, 94, 0.16); color: #86efac;
-    }
-    .price {
-      font-family: var(--mono); font-size: 15px; font-weight: 800; color: #86efac;
-    }
+    .method-get { background: rgba(34, 197, 94, 0.16); color: #86efac; }
+    .price { font-family: var(--mono); font-size: 15px; font-weight: 800; color: #86efac; }
     .endpoint-path { font-family: var(--mono); font-size: 14.5px; font-weight: 700; color: #fff; }
-    .card p { font-size: 13.2px; color: var(--muted); }
+    .card p { font-size: 13px; color: var(--muted); }
     .meta-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
     .meta-tag {
-      font-family: var(--mono); font-size: 10.8px; color: #cbd5e1;
+      font-family: var(--mono); font-size: 10.6px; color: #cbd5e1;
       background: var(--elev); border: 1px solid var(--border);
       padding: 2px 8px; border-radius: 999px;
     }
@@ -121,12 +117,12 @@
     }
     .btn {
       background: var(--elev); border: 1px solid var(--border); color: var(--text);
-      font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 8px; cursor: pointer;
+      font-size: 11.8px; font-weight: 600; padding: 5px 10px; border-radius: 8px; cursor: pointer;
     }
     .btn:hover { border-color: var(--border-hi); color: var(--cyan); }
     .btn.active { background: rgba(56, 189, 248, 0.18); border-color: var(--cyan); color: var(--cyan); }
 
-    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
     .sample-box {
       background: #060910; border: 1px solid var(--border); border-radius: 14px;
       max-height: 420px; overflow: auto;
@@ -139,7 +135,7 @@
     }
 
     @media (max-width: 960px) {
-      .grid-6, .code-grid { grid-template-columns: 1fr; }
+      .grid-9, .code-grid { grid-template-columns: 1fr; }
       .nav-links { display: none; }
     }
   </style>
@@ -153,13 +149,13 @@
         <span class="badge badge-test" id="netBadge">Loading...</span>
       </div>
       <div class="nav-links">
-        <a href="#endpoints">Endpoints</a>
+        <a href="#endpoints">9 Endpoints</a>
         <a href="#quickstart">MCP &amp; A2A</a>
         <a href="#samples">Samples</a>
         <a href="/docs">Swagger</a>
         <a href="/mcp">/mcp</a>
         <a href="/.well-known/agent.json">agent.json</a>
-        <a href="https://glama.ai/mcp/servers/gatty582196695/gatty-agent" target="_blank" rel="noopener">Glama ↗</a>
+        <a href="https://glama.ai/mcp/connectors/io.github.gatty582196695/gatty-agent" target="_blank" rel="noopener">Glama A ↗</a>
         <a href="https://github.com/gatty582196695/gatty-agent" target="_blank" rel="noopener">GitHub ↗</a>
       </div>
     </div>
@@ -168,15 +164,15 @@
   <main class="wrap">
     <section class="hero">
       <div class="pill-row">
-        <span class="badge badge-live">Bazaar Discovery Ready</span>
+        <span class="badge badge-live">Glama Grade A Remote MCP</span>
         <span class="badge badge-live">HTTP 422 Failure = $0 Charged</span>
-        <span class="badge">6 Paid Tiers ($0.005–$0.50)</span>
-        <span class="badge">Streamable HTTP MCP (/mcp)</span>
+        <span class="badge">9 Paid Tiers ($0.005–$0.50)</span>
+        <span class="badge">SHA-256 Provenance</span>
         <span class="badge">Google A2A Agent Card</span>
       </div>
-      <h1>The Intelligence API for <span>HK Regulatory Feeds, WeChat &amp; Greater China</span> — Paid via x402</h1>
+      <h1>Asia Financial, <span>HK Crypto Compliance, HKEX &amp; Chinese OCR</span> — Paid via x402</h1>
       <p class="lead">
-        Built for global crypto, equity, and research AI agents: live official <strong>HKMA / SFC / HKEX</strong> announcements from <strong>$0.005 USDC</strong>, anti-bot <code>mp.weixin.qq.com</code> scraping from <strong>$0.008</strong>, China/HK live search at <strong>$0.01</strong>, and scanned PDF Vision OCR at <strong>$0.03</strong>. Zero API keys; HTTP 422 failures never settle.
+        High-scarcity primary-source data built for autonomous crypto, equity, and compliance AI agents: official <strong>Hong Kong SFC licensed &amp; suspicious crypto platform lists</strong> ($0.008), <strong>HKEXnews 17,000+ stock filings</strong> ($0.01), <strong>HKMA/SFC/HKEX live feeds</strong> ($0.005), <strong>WeChat anti-bot + image OCR</strong> ($0.008), and <strong>pure scanned PDF Vision OCR</strong> ($0.015). Zero API keys; HTTP 422 = $0 charged.
       </p>
       <div class="discovery-bar">
         <span><strong>Network:</strong> <code id="liveNetwork">--</code></span>
@@ -201,125 +197,86 @@
     </section>
 
     <section id="endpoints">
-      <h2>Pay-Per-Call Endpoints (HTTP 402 · Exact EVM USDC on Base)</h2>
-      <div class="grid-6">
+      <h2>Pay-Per-Call Endpoints (HTTP 402 · Exact EVM USDC on Base · SHA-256 Provenance)</h2>
+      <div class="grid-9">
         <div class="card highlight">
-          <div class="card-head">
-            <span class="method method-get">GET</span>
-            <span class="price">$0.005 USDC</span>
-          </div>
+          <div class="card-head"><span class="method method-get">GET</span><span class="price">$0.005 USDC</span></div>
           <div class="endpoint-path">/v1/feeds/hk-reg</div>
-          <p>
-            <strong>Cron-ready regulatory &amp; crypto feed.</strong> Live official <strong>HKMA</strong> press releases &amp; circulars, <strong>SFC</strong> enforcement/VATP notices, and <strong>HKEX</strong> releases (EN/ZH + keyword filter).
-          </p>
-          <div class="meta-tags">
-            <span class="meta-tag">0.1-1s</span>
-            <span class="meta-tag">HKMA / SFC / HKEX</span>
-            <span class="meta-tag">10-Min Cache</span>
-          </div>
+          <p>Live official <strong>HKMA</strong> press &amp; circulars, <strong>SFC</strong> enforcement/VATP notices, and <strong>HKEX</strong> releases (EN/ZH + keyword filter).</p>
+          <div class="meta-tags"><span class="meta-tag">0.1-1s</span><span class="meta-tag">HKMA / SFC / HKEX</span><span class="meta-tag">10-Min Cache</span></div>
         </div>
 
         <div class="card highlight">
-          <div class="card-head">
-            <span class="method">POST</span>
-            <span class="price">$0.008 USDC</span>
-          </div>
+          <div class="card-head"><span class="method method-get">GET</span><span class="price">$0.008 USDC</span></div>
+          <div class="endpoint-path">/v1/hk/sfc-crypto</div>
+          <p><strong>Official HK SFC crypto compliance check:</strong> licensed VATP exchanges, applicants, closing-down list &amp; <strong>Suspicious VATP blacklist</strong> (`?query=OSL|Hyperliquid`).</p>
+          <div class="meta-tags"><span class="meta-tag">Zero Competition</span><span class="meta-tag">Instant Verdict</span><span class="meta-tag">SHA-256</span></div>
+        </div>
+
+        <div class="card highlight">
+          <div class="card-head"><span class="method">POST</span><span class="price">$0.008 USDC</span></div>
           <div class="endpoint-path">/v1/wechat/raw</div>
-          <p>
-            <strong>Anti-bot raw scraper.</strong> Extracts clean text + title/publisher/date from <code>mp.weixin.qq.com</code>, China/HK news pages, and PDFs without LLM overhead.
-          </p>
-          <div class="meta-tags">
-            <span class="meta-tag">0.5-2s</span>
-            <span class="meta-tag">WeChat Bypass</span>
-            <span class="meta-tag">422 = $0</span>
-          </div>
+          <p>Anti-bot scraper for <code>mp.weixin.qq.com</code>, China/HK web &amp; PDFs. Pass <code>ocr_images: true</code> to also Vision-OCR embedded WeChat charts/screenshots.</p>
+          <div class="meta-tags"><span class="meta-tag">WeChat Bypass</span><span class="meta-tag">Image OCR</span><span class="meta-tag">422 = $0</span></div>
         </div>
 
         <div class="card highlight">
-          <div class="card-head">
-            <span class="method">POST</span>
-            <span class="price">$0.01 USDC</span>
-          </div>
+          <div class="card-head"><span class="method method-get">GET</span><span class="price">$0.01 USDC</span></div>
+          <div class="endpoint-path">/v1/hkex/filings</div>
+          <p><strong>HKEXnews (披露易) official filings</strong> across 17,000+ HK stocks (<code>?stock=0700</code> Tencent, <code>9988</code> Alibaba): earnings, buybacks &amp; direct PDF links.</p>
+          <div class="meta-tags"><span class="meta-tag">17,000+ Stocks</span><span class="meta-tag">Direct PDFs</span><span class="meta-tag">EN / ZH</span></div>
+        </div>
+
+        <div class="card highlight">
+          <div class="card-head"><span class="method">POST/GET</span><span class="price">$0.01 USDC</span></div>
           <div class="endpoint-path">/v1/search/cn</div>
-          <p>
-            <strong>Bilingual China/HK live search.</strong> Scoped search for China news, HKEX stocks, HKMA/SFC/CSRC/PBOC rules, Asian crypto policy, DeepSeek/Alibaba/Tencent.
-          </p>
-          <div class="meta-tags">
-            <span class="meta-tag">1-2.5s</span>
-            <span class="meta-tag">Zero LLM</span>
-            <span class="meta-tag">Chainable URLs</span>
-          </div>
+          <p><strong>True bilingual EN+ZH live search</strong> with automatic financial/regulatory Chinese term expansion for China news, HKEX stocks, PBOC/CSRC &amp; AI/tech.</p>
+          <div class="meta-tags"><span class="meta-tag">EN+ZH Recall</span><span class="meta-tag">GET &amp; POST</span><span class="meta-tag">10-Min Cache</span></div>
+        </div>
+
+        <div class="card highlight">
+          <div class="card-head"><span class="method">POST</span><span class="price">$0.015 USDC</span></div>
+          <div class="endpoint-path">/v1/ocr/pdf</div>
+          <p><strong>Pure scanned Chinese/English PDF Vision OCR → clean Markdown/tables</strong> without extra LLM summary markup. Built to chain with HKEX filings.</p>
+          <div class="meta-tags"><span class="meta-tag">Vision OCR</span><span class="meta-tag">Tables → MD</span><span class="meta-tag">422 = $0</span></div>
         </div>
 
         <div class="card">
-          <div class="card-head">
-            <span class="method">POST</span>
-            <span class="price">$0.03 USDC</span>
-          </div>
+          <div class="card-head"><span class="method">POST</span><span class="price">$0.03 USDC</span></div>
           <div class="endpoint-path">/v1/extract</div>
-          <p>
-            Extracts WeChat articles, <strong>scanned Chinese/HK PDFs</strong> (PyMuPDF + Vision OCR fallback), and web pages into structured summary, key facts, entities, and implications.
-          </p>
-          <div class="meta-tags">
-            <span class="meta-tag">4-15s</span>
-            <span class="meta-tag">Vision PDF OCR</span>
-            <span class="meta-tag">422 = $0</span>
-          </div>
+          <p>WeChat scraper + scanned Chinese/HK PDF Vision OCR → structured summary, key facts, entities &amp; market implications JSON.</p>
+          <div class="meta-tags"><span class="meta-tag">4-15s</span><span class="meta-tag">Structured JSON</span><span class="meta-tag">422 = $0</span></div>
         </div>
 
         <div class="card">
-          <div class="card-head">
-            <span class="method">POST</span>
-            <span class="price">$0.10 USDC</span>
-          </div>
+          <div class="card-head"><span class="method">POST</span><span class="price">$0.10 USDC</span></div>
           <div class="endpoint-path">/v1/factcheck</div>
-          <p>
-            Plans bilingual EN/ZH search queries, reads top full-text sources in parallel, and returns a strict <code>verified | conflicting | unverifiable</code> verdict with confidence &amp; citations.
-          </p>
-          <div class="meta-tags">
-            <span class="meta-tag">10-28s</span>
-            <span class="meta-tag">EN + ZH Sources</span>
-            <span class="meta-tag">Cited Verdict</span>
-          </div>
+          <p>Live bilingual EN/ZH multi-source fact-checking returning strict <code>verified | conflicting | unverifiable</code> verdict, confidence &amp; cited URLs.</p>
+          <div class="meta-tags"><span class="meta-tag">10-28s</span><span class="meta-tag">EN + ZH Sources</span><span class="meta-tag">Cited Verdict</span></div>
         </div>
 
         <div class="card">
-          <div class="card-head">
-            <span class="method">POST</span>
-            <span class="price">$0.50 USDC</span>
-          </div>
+          <div class="card-head"><span class="method">POST</span><span class="price">$0.50 USDC</span></div>
           <div class="endpoint-path">/v1/research/deep</div>
-          <p>
-            Autonomous 4-6 angle bilingual institutional deep research dossier. Returns <code>202 Accepted</code> + free <code>poll_url</code> (<code>GET /v1/jobs/{id}</code>) with timeline, metrics &amp; contradictions.
-          </p>
-          <div class="meta-tags">
-            <span class="meta-tag">Async 202</span>
-            <span class="meta-tag">45-180s</span>
-            <span class="meta-tag">Free Polling</span>
-          </div>
+          <p>Autonomous 4-6 angle bilingual institutional deep research dossier (`202 Accepted` + free `GET /v1/jobs/{id}` polling).</p>
+          <div class="meta-tags"><span class="meta-tag">Async 202</span><span class="meta-tag">45-180s</span><span class="meta-tag">Free Polling</span></div>
         </div>
       </div>
     </section>
 
     <section id="quickstart">
-      <h2>Zero-Friction Integration (Remote Streamable HTTP MCP · Stdio MCP · x402)</h2>
+      <h2>Zero-Friction Integration (Glama Grade A Remote MCP · Stdio MCP · x402)</h2>
       <div class="code-grid">
         <div class="code-card">
           <div class="code-head">
-            <span>Remote Zero-Install MCP (Streamable HTTP)</span>
+            <span>Remote Zero-Install MCP (Streamable HTTP · 11 Tools)</span>
             <button class="btn" onclick="copyCode('httpMcpCode')">Copy</button>
           </div>
-          <pre id="httpMcpCode">{
-  "mcpServers": {
-    "gatty-agent-http": {
-      "type": "http",
-      "url": "https://api.gattycheng.cloud/mcp"
-    }
-  }
-}
+          <pre id="httpMcpCode">claude mcp add --transport http gatty-agent https://api.gattycheng.cloud/mcp
 
-# Or test live HTTP 402 challenge directly:
-# curl -i "https://api.gattycheng.cloud/v1/feeds/hk-reg?limit=10"</pre>
+# Or test live HTTP 402 challenges:
+# curl -i "https://api.gattycheng.cloud/v1/hk/sfc-crypto?query=OSL"
+# curl -i "https://api.gattycheng.cloud/v1/hkex/filings?stock=0700"</pre>
         </div>
 
         <div class="code-card">
@@ -346,7 +303,10 @@
     <section id="samples">
       <h2>Free Output Samples (Inspect Exact Schema Before Paying)</h2>
       <div class="tabs">
-        <button class="btn active" data-ep="GET /v1/feeds/hk-reg" onclick="showSample(this)">GET /v1/feeds/hk-reg ($0.005)</button>
+        <button class="btn active" data-ep="GET /v1/hk/sfc-crypto" onclick="showSample(this)">GET /v1/hk/sfc-crypto ($0.008)</button>
+        <button class="btn" data-ep="GET /v1/hkex/filings" onclick="showSample(this)">GET /v1/hkex/filings ($0.01)</button>
+        <button class="btn" data-ep="POST /v1/ocr/pdf" onclick="showSample(this)">POST /v1/ocr/pdf ($0.015)</button>
+        <button class="btn" data-ep="GET /v1/feeds/hk-reg" onclick="showSample(this)">GET /v1/feeds/hk-reg ($0.005)</button>
         <button class="btn" data-ep="POST /v1/wechat/raw" onclick="showSample(this)">POST /v1/wechat/raw ($0.008)</button>
         <button class="btn" data-ep="POST /v1/search/cn" onclick="showSample(this)">POST /v1/search/cn ($0.01)</button>
         <button class="btn" data-ep="POST /v1/extract" onclick="showSample(this)">POST /v1/extract ($0.03)</button>
@@ -360,7 +320,7 @@
   </main>
 
   <footer class="wrap">
-    <span>GattyAgent v1.2 · x402 v2 Pay-Per-Call Intelligence API · Informational use only (not financial advice)</span>
+    <span>GattyAgent v1.3 · x402 v2 Pay-Per-Call Intelligence Infrastructure · Informational use only (not financial advice)</span>
     <span><a href="/v1/health">/v1/health</a> · <a href="/.well-known/agent.json">agent.json</a> · <a href="/mcp">/mcp</a> · <a href="https://glama.ai/mcp/servers/gatty582196695/gatty-agent" target="_blank" rel="noopener">Glama Server</a> · <a href="https://glama.ai/mcp/connectors/io.github.gatty582196695/gatty-agent" target="_blank" rel="noopener">Glama Connector</a> · <a href="https://github.com/gatty582196695/gatty-agent" target="_blank" rel="noopener">GitHub</a></span>
   </footer>
 
@@ -408,12 +368,12 @@
               " | P50=" + p50 +
               " | P95=" + p95 +
               " | cache_ttl=" + h.sla.cache_ttl_seconds + "s" +
-              " | 422_zero_charge=true";
+              " | sha256=true | 422_zero_charge=true";
           }
         }
         if (sRes.ok) {
           samplesCache = await sRes.json();
-          showSample(document.querySelector('.tabs .btn[data-ep="GET /v1/feeds/hk-reg"]'));
+          showSample(document.querySelector('.tabs .btn[data-ep="GET /v1/hk/sfc-crypto"]'));
         }
       } catch (err) {
         document.getElementById("sampleJson").textContent = "Failed to load samples: " + err;

@@ -35,7 +35,7 @@ function requirePaidFetch() {
 
 const server = new McpServer({
   name: "gatty-agent-mcp",
-  version: "1.2.0",
+  version: "1.3.0",
 });
 
 server.tool(
@@ -91,17 +91,35 @@ server.tool(
 );
 
 server.tool(
+  "gatty_sfc_crypto_compliance",
+  "PAID ($0.008 USDC via x402; cached, HTTP 422 = $0). Query official Hong Kong SFC Virtual Asset Trading Platform (VATP) registries: licensed crypto exchanges, applicants, closing-down list & Suspicious VATP blacklist.",
+  {
+    query: z.string().default("").describe("Optional exchange/company/domain lookup (e.g. OSL, HashKey, Hyperliquid, BTCC)"),
+    category: z.enum(["all", "licensed", "applicants", "closing_down", "removed", "suspicious"]).default("all"),
+  },
+  async ({ query, category }) => {
+    const fn = requirePaidFetch();
+    const qs = new URLSearchParams({ query, category });
+    const res = await fn(`${API_BASE}/v1/hk/sfc-crypto?${qs.toString()}`, { method: "GET" });
+    const body = await res.json();
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${JSON.stringify(body)}`);
+    return { content: [{ type: "text", text: JSON.stringify(body, null, 2) }] };
+  }
+);
+
+server.tool(
   "gatty_raw_extract",
-  "PAID ($0.008 USDC via x402; HTTP 422 failure = $0 charged). Ultra-fast (<2s) anti-bot raw text & metadata scraper for WeChat Official Account articles (mp.weixin.qq.com), China/HK news pages, and PDFs without LLM overhead. Includes 10-minute URL cache.",
+  "PAID ($0.008 USDC via x402; HTTP 422 failure = $0 charged). Ultra-fast (<2s) anti-bot raw text & metadata scraper for WeChat Official Account articles (mp.weixin.qq.com), China/HK news pages, and PDFs. Pass ocr_images=true to Vision-OCR embedded WeChat screenshots/tables.",
   {
     url: z.string().url().describe("Public URL (mp.weixin.qq.com article, China/HK web page, or PDF link)"),
+    ocr_images: z.boolean().default(false).describe("Also Vision-OCR up to 3 embedded WeChat images/charts"),
   },
-  async ({ url }) => {
+  async ({ url, ocr_images }) => {
     const fn = requirePaidFetch();
     const res = await fn(`${API_BASE}/v1/wechat/raw`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url }),
+      body: JSON.stringify({ url, ocr_images }),
     });
     const body = await res.json();
     if (!res.ok) {
@@ -110,6 +128,47 @@ server.tool(
     return {
       content: [{ type: "text", text: JSON.stringify(body, null, 2) }],
     };
+  }
+);
+
+server.tool(
+  "gatty_hkex_filings",
+  "PAID ($0.01 USDC via x402; 10-min cache, HTTP 422 = $0). Official HKEXnews listed company filings lookup across 17,000+ Hong Kong stocks (e.g. 0700 Tencent, 9988 Alibaba) returning earnings, buybacks & direct PDF URLs.",
+  {
+    stock: z.string().min(1).describe("HKEX stock code (0700, 9988, 00700.HK) or English company name (TENCENT)"),
+    days: z.number().int().min(1).max(365).default(90),
+    limit: z.number().int().min(1).max(50).default(15),
+    keyword: z.string().default(""),
+    lang: z.enum(["en", "zh"]).default("en"),
+  },
+  async ({ stock, days, limit, keyword, lang }) => {
+    const fn = requirePaidFetch();
+    const qs = new URLSearchParams({ stock, days: String(days), limit: String(limit), keyword, lang });
+    const res = await fn(`${API_BASE}/v1/hkex/filings?${qs.toString()}`, { method: "GET" });
+    const body = await res.json();
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${JSON.stringify(body)}`);
+    return { content: [{ type: "text", text: JSON.stringify(body, null, 2) }] };
+  }
+);
+
+server.tool(
+  "gatty_ocr_pdf",
+  "PAID ($0.015 USDC via x402; 10-min cache, HTTP 422 = $0). Pure scanned Chinese/English/table PDF -> clean Markdown OCR without extra LLM summary markup.",
+  {
+    url: z.string().url().describe("Direct public PDF URL (e.g. HKEXnews filing PDF or regulatory circular)"),
+    max_pages: z.number().int().min(1).max(15).default(8),
+    force_vision: z.boolean().default(false),
+  },
+  async ({ url, max_pages, force_vision }) => {
+    const fn = requirePaidFetch();
+    const res = await fn(`${API_BASE}/v1/ocr/pdf`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, max_pages, force_vision }),
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${JSON.stringify(body)}`);
+    return { content: [{ type: "text", text: JSON.stringify(body, null, 2) }] };
   }
 );
 

@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "gatty-agent",
-  "version": "1.2.0",
-  "description": "Hong Kong regulatory feeds (HKMA/SFC/HKEX), WeChat Official Account (mp.weixin.qq.com) anti-bot scraper, China/HK live search, scanned Chinese PDF Vision OCR, and bilingual EN/ZH fact-checking & deep research via x402 Base Mainnet USDC.",
+  "version": "1.3.0",
+  "description": "Hong Kong SFC crypto compliance & blacklist, HKEXnews 17,000+ stock filings, HKMA/SFC/HKEX live feeds, WeChat anti-bot scraper + image OCR, pure scanned PDF Vision OCR, and bilingual EN+ZH China search/fact-check/research via x402 Base Mainnet USDC ($0.005-$0.50).",
   "author": "gatty582196695",
   "homepage": "https://api.gattycheng.cloud",
   "repository": "https://github.com/gatty582196695/gatty-agent",

@@ -1,85 +1,69 @@
-# GattyAgent — Hong Kong Regulatory Feeds, WeChat Anti-Bot Scraper, Chinese PDF OCR & China News x402 API
+# GattyAgent — Hong Kong Crypto Compliance, HKEX Filings, WeChat Scraper & Scanned PDF OCR x402 API
 
 [![x402 v2](https://img.shields.io/badge/x402-v2%20Base%20Mainnet%20USDC-22c55e)](https://api.gattycheng.cloud/.well-known/x402.json)
-[![MCP Official Registry](https://img.shields.io/badge/MCP-Official%20Registry%20v1.1+-38bdf8)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.gatty582196695%2Fgatty-agent/versions/latest)
-[![Remote MCP](https://img.shields.io/badge/Remote%20MCP-Streamable%20HTTP-6366f1)](https://api.gattycheng.cloud/mcp)
+[![MCP Official Registry](https://img.shields.io/badge/MCP-Official%20Registry%20Active-38bdf8)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.gatty582196695%2Fgatty-agent/versions/latest)
+[![Remote MCP](https://img.shields.io/badge/Remote%20MCP-Streamable%20HTTP%20(11%20Tools)-6366f1)](https://api.gattycheng.cloud/mcp)
 [![A2A Agent Card](https://img.shields.io/badge/A2A-Agent%20Card-f59e0b)](https://api.gattycheng.cloud/.well-known/agent.json)
 [![Glama MCP Server](https://glama.ai/mcp/servers/gatty582196695/gatty-agent/badges/score.svg)](https://glama.ai/mcp/servers/gatty582196695/gatty-agent)
 [![Glama MCP Connector](https://glama.ai/mcp/connectors/io.github.gatty582196695/gatty-agent/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.gatty582196695/gatty-agent)
 
 **Live API Portal:** https://api.gattycheng.cloud  
-**Remote MCP (Zero Install):** `https://api.gattycheng.cloud/mcp` (Streamable HTTP)  
+**Remote MCP (Glama Grade A · Zero Install):** `https://api.gattycheng.cloud/mcp` (Streamable HTTP)  
 **Stdio MCP (Auto-Paying x402 Bridge):** `npx -y @gattycheng/gatty-agent-mcp`  
-**Glama Listing & Inspector:** https://glama.ai/mcp/servers/gatty582196695/gatty-agent  
 **Machine Discovery:** `/.well-known/x402.json` · `/.well-known/agent.json` · `/.well-known/glama.json` · `/llms.txt` · `/openapi.json` · `/v1/samples` · `/v1/health`
 
 ---
 
-## Why Autonomous Agents Call GattyAgent (Before vs. After)
+## Why Autonomous Agents Call GattyAgent (High-Scarcity Primary Data)
 
-Most global AI agents, crypto/equity bots, and generic web fetchers hit hard blind spots across Hong Kong and Greater China primary sources:
+Most global AI agents, crypto/equity bots, and compliance pipelines hit hard blind spots across Hong Kong and Greater China primary sources:
 
-| Target Source | Standard `curl` / `WebFetch` / Plain PDF Parser | **GattyAgent (x402 Pay-Per-Call)** |
+| Target Primary Source | Standard `curl` / `WebFetch` / Plain PDF Parser | **GattyAgent (x402 Pay-Per-Call · SHA-256 Provenance)** |
 | --- | --- | --- |
-| **Hong Kong Regulatory & Asian Crypto Feeds (HKMA / SFC / HKEX)** | Scattered XML/HTML portals across multiple agencies & languages | **Unified real-time EN/ZH JSON feed with keyword filtering** (`GET /v1/feeds/hk-reg` **$0.005**, 10-min cache) |
-| **WeChat Official Account (`mp.weixin.qq.com`)** | Blocked by JS anti-bot shell, empty body, or stripped metadata (`0` usable article characters) | **Clean full text + exact title, official account name & publish date** (`POST /v1/wechat/raw` **$0.008**, <2s) |
-| **China News, HKEX Stocks & Asian Policy Search** | English-only queries miss primary HK/mainland regulatory & market sources | **Fast scoped bilingual live search ready to chain into extract** (`POST /v1/search/cn` **$0.01**, 1–2s) |
-| **Scanned HKMA / SFC / HKEX / CSRC / PBOC PDFs** | Image-only PDF returns `""` (empty text layer) | **PyMuPDF + Vision OCR fallback → structured English/Chinese facts, entities & implications** (`POST /v1/extract` **$0.03**) |
-| **Greater China Regulatory Rumors & Breaking News** | English-only search misattributes HKMA vs SFC roles or misses Chinese filings | **Live bilingual EN/ZH multi-source cross-verification → strict `verified \| conflicting \| unverifiable` verdict + cited URLs** (`POST /v1/factcheck` **$0.10**) |
+| **Hong Kong SFC Crypto Compliance & Blacklist** | Scattered HTML tables across SFC VATP & 3,200+ Alert List entries | **Instant licensed / applicant / closing-down / Suspicious VATP blacklist verdict** (`GET /v1/hk/sfc-crypto` **$0.008**) |
+| **HKEXnews (披露易) Listed Company Filings** | Complex internal `stockId` lookups & Chinese filing PDFs | **Direct ticker/name lookup across 17,000+ HK stocks → earnings, buybacks & direct PDF links** (`GET /v1/hkex/filings` **$0.01**) |
+| **HKMA / SFC / HKEX Live Regulatory Feed** | Multiple agencies, languages & XML/HTML feeds | **Unified EN/ZH real-time JSON stream with keyword filtering** (`GET /v1/feeds/hk-reg` **$0.005**) |
+| **WeChat Official Accounts (`mp.weixin.qq.com`)** | Blocked by JS anti-bot shell; embedded chart screenshots unreadable | **Clean full text + metadata + optional embedded image Vision OCR (`ocr_images: true`)** (`POST /v1/wechat/raw` **$0.008**) |
+| **Scanned HKMA / SFC / HKEX / CSRC PDFs** | Image-only PDF returns `""` (empty text layer) | **Pure scanned/table PDF → clean Markdown OCR without LLM summary markup** (`POST /v1/ocr/pdf` **$0.015**) |
 
 ### Zero-Risk Settlement Guarantee: `HTTP 422` Failure = `$0.00` Charged
 
-GattyAgent runs official `x402` v2 **post-handler settlement** (`PaymentMiddlewareASGI`). If an extraction URL is dead, blocked, private/SSRF, or yields insufficient content, the API returns **`HTTP 422 Unprocessable Entity`** and **never settles the buyer's EIP-3009 USDC authorization** — you literally pay **$0.00 USDC** on failed calls.
+GattyAgent runs official `x402` v2 **post-handler settlement** (`PaymentMiddlewareASGI`). Any invalid query, dead/blocked URL, or failed extraction returns **`HTTP 422`** and **never settles the buyer's EIP-3009 USDC authorization**. Every data response includes **`fetched_at_utc` + `content_sha256`** provenance.
 
 ---
 
-## Endpoints & Pricing (Base Mainnet USDC · `eip155:8453`)
+## All 9 Paid Endpoints (Base Mainnet USDC · `eip155:8453`)
 
-No API keys, no signup, no subscriptions. Pay per call in USDC (`0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`) via standard HTTP 402:
+No API keys, no signup, no subscriptions. Pay per call in USDC (`0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`):
 
-| Endpoint | Price (USDC) | Mode & Latency | Cache & Guarantee | Capability |
-| --- | --- | --- | --- | --- |
-| `GET /v1/feeds/hk-reg` | **$0.005** | Sync (`0.1–1s`) | 10-min cache · **422 = $0** | Live official HKMA press releases & banking/stablecoin circulars, SFC enforcement/VATP notices, and HKEX news releases (EN/ZH + keyword filter) |
-| `POST /v1/wechat/raw` | **$0.008** | Sync (`0.5–2s`) | 10-min cache · **422 = $0** | Anti-bot bypass raw text & metadata scraper for `mp.weixin.qq.com`, China/HK news pages, and PDFs (zero LLM overhead) |
-| `POST /v1/search/cn` | **$0.01** | Sync (`1–2.5s`) | 10-min cache · **422 = $0** | Fast Greater China / Hong Kong / Asian regulatory, HKEX finance & AI/tech live search (zero LLM; chain URLs into `/v1/wechat/raw` or `/v1/extract`) |
-| `POST /v1/extract` | **$0.03** | Sync (`4–15s`) | 10-min cache · **422 = $0** | WeChat scraper + scanned/text Chinese & HK PDF Vision OCR → structured summary, key facts, entities, implications + clean text |
-| `POST /v1/factcheck` | **$0.10** | Sync (`10–28s`) | Live bilingual sources | Multi-source EN/ZH fact-checking → `verified \| conflicting \| unverifiable`, confidence score, timeline, cited URLs |
-| `POST /v1/research/deep` | **$0.50** | Async `202` + Free Poll (`45–180s`) | Hard cost guardrails | 4–6 angle bilingual institutional deep research dossier (`GET /v1/jobs/{id}` free polling) |
+| Endpoint | Price (USDC) | Latency & Cache | Capability |
+| --- | --- | --- | --- |
+| `GET /v1/feeds/hk-reg` | **$0.005** | `0.1–1s` · 10m cache | Live HKMA press & banking/stablecoin circulars, SFC notices & HKEX releases (EN/ZH + keyword filter) |
+| `GET /v1/hk/sfc-crypto` | **$0.008** | `0.1–1.5s` · cached | Official HK SFC licensed VATPs, applicants, closing-down operators & Suspicious VATP blacklist (`?query=OSL\|Hyperliquid`) |
+| `POST /v1/wechat/raw` | **$0.008** | `0.5–2s` · 10m cache | Anti-bot `mp.weixin.qq.com` & CN/HK raw scraper + optional `ocr_images: true` embedded WeChat image OCR |
+| `GET /v1/hkex/filings` | **$0.01** | `0.3–1.5s` · 10m cache | Official HKEXnews filings across 17,000+ Hong Kong stocks (`?stock=0700` Tencent, `9988` Alibaba) + direct PDF URLs |
+| `POST/GET /v1/search/cn` | **$0.01** | `1–2.5s` · 10m cache | True bilingual EN+ZH Greater China/HK live search with automatic Chinese financial/regulatory term expansion |
+| `POST /v1/ocr/pdf` | **$0.015** | `1.5–8s` · 10m cache | Pure scanned Chinese/English/table PDF → clean Markdown OCR (no LLM summary markup; ideal to chain with HKEX PDFs) |
+| `POST /v1/extract` | **$0.03** | `4–15s` · 10m cache | WeChat + scanned Chinese/HK PDF Vision OCR → structured summary, key facts, entities & implications JSON |
+| `POST /v1/factcheck` | **$0.10** | `10–28s` · live | Multi-source bilingual EN/ZH fact-checking → strict `verified \| conflicting \| unverifiable` verdict + cited URLs |
+| `POST /v1/research/deep` | **$0.50** | Async `202` + Free Poll | 4–6 angle institutional bilingual deep research dossier (`GET /v1/jobs/{id}` free polling) |
 
-### Try Online on Glama MCP Directory
+### Try Online on Glama MCP Directory (Grade A Connector)
 
-You can inspect GattyAgent's MCP server listing directly on **[Glama](https://glama.ai/mcp/servers/gatty582196695/gatty-agent)** before installing:
-- browse all 8 MCP tools (`gatty_preview_samples`, `gatty_get_job_status`, `gatty_hk_regulatory_feed`, `gatty_raw_extract`, `gatty_search_cn`, `gatty_extract_article`, `gatty_factcheck`, `gatty_deep_research`) and check quality score
+Inspect GattyAgent directly on **[Glama Server](https://glama.ai/mcp/servers/gatty582196695/gatty-agent)** and **[Glama Connector](https://glama.ai/mcp/connectors/io.github.gatty582196695/gatty-agent)** before installing:
+- browse all 11 MCP tools and verified **Grade A** tool definition quality score
 - test the live remote Streamable HTTP server online using [Glama MCP Inspector](https://glama.ai/mcp/inspector)
 
 ---
 
-## Quickstart: Connect in 10 Seconds
+## Quickstart
 
 ### Option 1 — Remote Streamable HTTP MCP (Zero Install)
-
 ```bash
-# Claude Code
 claude mcp add --transport http gatty-agent https://api.gattycheng.cloud/mcp
 ```
 
-Or add to `mcp.json` (Cursor / VS Code / Windsurf):
-
-```json
-{
-  "mcpServers": {
-    "gatty-agent-http": {
-      "type": "http",
-      "url": "https://api.gattycheng.cloud/mcp"
-    }
-  }
-}
-```
-
 ### Option 2 — Auto-Paying Local MCP Bridge (Claude Desktop / Cursor / OpenClaw)
-
-Automatically handles HTTP 402 challenges and settles Base Mainnet USDC using a dedicated low-balance agent wallet:
-
 ```json
 {
   "mcpServers": {
@@ -95,40 +79,8 @@ Automatically handles HTTP 402 challenges and settles Base Mainnet USDC using a 
 }
 ```
 
-### Option 3 — Direct HTTP x402 Client (`@x402/fetch` or `x402` Python)
-
+### Option 3 — Direct HTTP x402 Client
 ```bash
-# Inspect live HTTP 402 challenge + PAYMENT-REQUIRED header (free)
-curl -i "https://api.gattycheng.cloud/v1/feeds/hk-reg?lang=en&limit=10"
-
-curl -i -X POST https://api.gattycheng.cloud/v1/wechat/raw \
-  -H "Content-Type: application/json" \
-  -d '{"url":"https://mp.weixin.qq.com/s/example"}'
+curl -i "https://api.gattycheng.cloud/v1/hk/sfc-crypto?query=Hyperliquid"
+curl -i "https://api.gattycheng.cloud/v1/hkex/filings?stock=0700&limit=5"
 ```
-
----
-
-## Live SLA Telemetry & Free Inspection
-
-- `GET https://api.gattycheng.cloud/v1/health` — Live network config + rolling SLA telemetry (success rate, P50/P95, cache stats)
-- `GET https://api.gattycheng.cloud/v1/samples` — Full sample request/response schemas for all 6 paid endpoints
-- `GET https://api.gattycheng.cloud/.well-known/x402.json` — Machine-readable x402 v2 manifest + live SLA
-- `GET https://api.gattycheng.cloud/.well-known/agent.json` — Google A2A (Agent2Agent) Agent Card
-- `GET https://api.gattycheng.cloud/llms.txt` — LLM-ready concise documentation
-
-## Self-Hosting / Deployment (Docker)
-
-```bash
-cp .env.example .env
-# Configure X402_PAY_TO, X402_NETWORK=eip155:8453, CDP_API_KEY_ID, CDP_API_KEY_SECRET, LLM/Tavily keys
-docker compose up -d --build
-```
-
-## Distribution & Protocol Compliance
-
-- [x] Official x402 v2 middleware + Coinbase CDP Facilitator (Base Mainnet `eip155:8453`, Bazaar discovery enabled)
-- [x] Official MCP Registry (`io.github.gatty582196695/gatty-agent`) & npm (`@gattycheng/gatty-agent-mcp`)
-- [x] Remote Streamable HTTP MCP (`https://api.gattycheng.cloud/mcp`) & [Glama Directory](https://glama.ai/mcp/servers/gatty582196695/gatty-agent) (`glama.json`)
-- [x] Google A2A Agent Card (`/.well-known/agent.json` & `/.well-known/agent-card.json`)
-- [x] Open Plugins / Agent Plugins 1.0 layout (`plugin.json`, `.mcp.json`, `skills/gatty-agent/SKILL.md`)
-- [x] Full crawler & protocol discovery (`/.well-known/x402.json`, `/.well-known/x402-payto.json`, `/.well-known/glama.json`, `/robots.txt`, `/llms.txt`, `/openapi.json`)

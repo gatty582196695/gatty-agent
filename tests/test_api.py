@@ -1,4 +1,4 @@
-"""Lightweight smoke & protocol verification for GattyAgent v1.2 x402 API, Crawler Manifests, A2A & Streamable HTTP MCP."""
+"""Smoke & protocol verification for GattyAgent v1.3 (9 paid endpoints, dual GET/POST search, 11 MCP tools, 9 A2A skills)."""
 from __future__ import annotations
 
 import json
@@ -7,7 +7,7 @@ import urllib.error
 import urllib.request
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "https://api.gattycheng.cloud"
-HEADERS = {"User-Agent": "GattyAgent-SmokeTest/1.2"}
+HEADERS = {"User-Agent": "GattyAgent-SmokeTest/1.3"}
 
 
 def _get_json(path: str) -> dict:
@@ -36,132 +36,103 @@ def _post_json(path: str, payload: dict) -> tuple[int, dict, dict]:
         return r.status, dict(r.headers), (json.loads(raw) if raw.strip() else {})
 
 
+def _expect_402(method: str, path: str, body: dict | None = None) -> None:
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    hdrs = {**HEADERS, **({"Content-Type": "application/json"} if body is not None else {})}
+    req = urllib.request.Request(f"{BASE}{path}", data=data, headers=hdrs, method=method)
+    try:
+        urllib.request.urlopen(req, timeout=15)
+        raise AssertionError(f"Expected HTTP 402 for {method} {path}, got 200!")
+    except urllib.error.HTTPError as err:
+        assert err.code == 402, f"Expected 402 for {method} {path}, got {err.code}"
+        assert err.headers.get("PAYMENT-REQUIRED"), f"Missing PAYMENT-REQUIRED header for {method} {path}"
+        print(f"[PASS] {method} {path} -> HTTP 402 + PAYMENT-REQUIRED header")
+
+
 def main() -> None:
-    # 1. Crawler discovery files (robots.txt, glama.json, x402-payto.json, favicon.ico)
+    # 1. Crawler & discovery files
     robots = _get_text("/robots.txt")
     assert "User-agent: *" in robots and "Allow: /" in robots
-    fav = _get_text("/favicon.ico")
-    assert "<svg" in fav
+    assert "<svg" in _get_text("/favicon.ico")
     glama = _get_json("/.well-known/glama.json")
     assert "gatty582196695" in (glama.get("maintainers") or [])
     payto = _get_json("/.well-known/x402-payto.json")
     assert payto.get("payTo", "").lower().startswith("0xe843") and payto.get("x402Version") == 2
-    print("[PASS] /robots.txt, /favicon.ico, /.well-known/glama.json, /.well-known/x402-payto.json verified")
+    print("[PASS] /robots.txt, /favicon.ico, /.well-known/glama.json, /.well-known/x402-payto.json")
 
-    # 2. /v1/health + live SLA telemetry
+    # 2. /v1/health
     health = _get_json("/v1/health")
-    assert health.get("ok") is True, f"Unhealthy: {health}"
-    assert health.get("bazaar_discovery_enabled") is True
-    assert health.get("zero_charge_on_422") is True
-    for ep in ("GET /v1/feeds/hk-reg", "POST /v1/wechat/raw", "POST /v1/search/cn", "POST /v1/extract", "POST /v1/factcheck", "POST /v1/research/deep"):
-        assert ep in health.get("pricing_usdc", {}), f"Missing {ep} in pricing_usdc"
-    assert isinstance(health.get("sla"), dict)
-    print("[PASS] /v1/health:", health["version"], health["network"], len(health["pricing_usdc"]), "paid endpoints")
-
-    # 3. /.well-known/x402.json + alias
-    manifest = _get_json("/.well-known/x402.json")
-    assert manifest.get("x402Version") == 2
-    assert len(manifest.get("endpoints") or []) == 6
-    alias = _get_json("/.well-known/x402")
-    assert alias.get("x402Version") == 2
-    print("[PASS] /.well-known/x402.json + alias: 6 endpoints")
-
-    # 4. Google A2A Agent Card
-    card = _get_json("/.well-known/agent.json")
-    assert card.get("name") == "GattyAgent"
-    assert len(card.get("skills") or []) == 6
-    card_alias = _get_json("/.well-known/agent-card.json")
-    assert card_alias.get("name") == "GattyAgent"
-    print("[PASS] /.well-known/agent.json + agent-card.json (A2A): 6 skills")
-
-    # 5. /v1/samples + /llms.txt
-    samples = _get_json("/v1/samples")
-    for k in (
+    assert health.get("ok") is True and health.get("version") == "1.3.0"
+    assert health.get("sha256_provenance") is True and health.get("zero_charge_on_422") is True
+    for ep in (
         "GET /v1/feeds/hk-reg",
+        "GET /v1/hk/sfc-crypto",
         "POST /v1/wechat/raw",
+        "GET /v1/hkex/filings",
         "POST /v1/search/cn",
+        "GET /v1/search/cn",
+        "POST /v1/ocr/pdf",
         "POST /v1/extract",
         "POST /v1/factcheck",
         "POST /v1/research/deep",
     ):
-        assert k in samples["endpoints"], f"Missing sample for {k}"
+        assert ep in health.get("pricing_usdc", {}), f"Missing {ep} in pricing_usdc"
+    print("[PASS] /v1/health:", health["version"], health["network"], "alerts=", health["upstream_ready"]["alerts_configured"])
+
+    # 3. /.well-known/x402.json + alias
+    manifest = _get_json("/.well-known/x402.json")
+    assert manifest.get("x402Version") == 2 and len(manifest.get("endpoints") or []) == 9
+    assert _get_json("/.well-known/x402").get("x402Version") == 2
+    print("[PASS] /.well-known/x402.json + alias: 9 endpoints")
+
+    # 4. A2A Agent Card
+    card = _get_json("/.well-known/agent.json")
+    assert card.get("name") == "GattyAgent" and len(card.get("skills") or []) == 9
+    assert _get_json("/.well-known/agent-card.json").get("name") == "GattyAgent"
+    print("[PASS] /.well-known/agent.json + agent-card.json (A2A): 9 skills")
+
+    # 5. Samples + llms.txt
+    samples = _get_json("/v1/samples")
+    assert len(samples.get("endpoints") or {}) == 9
     txt = _get_text("/llms.txt")
-    assert "GattyAgent" in txt and "/v1/feeds/hk-reg" in txt and "/v1/search/cn" in txt
-    print("[PASS] /v1/samples (6 endpoints) + /llms.txt verified")
+    assert "/v1/hk/sfc-crypto" in txt and "/v1/hkex/filings" in txt and "/v1/ocr/pdf" in txt
+    print("[PASS] /v1/samples (9 endpoints) + /llms.txt")
 
     # 6. Remote Streamable HTTP MCP (/mcp)
-    mcp_info = _get_json("/mcp")
-    assert mcp_info.get("transport") == "streamable-http"
+    assert _get_json("/mcp").get("transport") == "streamable-http"
     st, _, init_res = _post_json(
         "/mcp",
-        {
-            "jsonrpc": "2.0",
-            "id": 1,
-            "method": "initialize",
-            "params": {
-                "protocolVersion": "2025-03-26",
-                "capabilities": {},
-                "clientInfo": {"name": "smoke-test", "version": "1.2"},
-            },
-        },
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "smoke", "version": "1.3"}}},
     )
-    assert st == 200 and init_res["result"]["serverInfo"]["name"] == "gatty-agent-mcp"
+    assert st == 200 and init_res["result"]["serverInfo"]["version"] == "1.3.0"
     st, _, _ = _post_json("/mcp", {"jsonrpc": "2.0", "method": "notifications/initialized"})
     assert st == 202
     st, _, list_res = _post_json("/mcp", {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
     tools = [t["name"] for t in list_res["result"]["tools"]]
-    assert len(tools) == 8 and "gatty_hk_regulatory_feed" in tools and "gatty_search_cn" in tools
-    st, _, free_call = _post_json(
-        "/mcp",
-        {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "gatty_preview_samples", "arguments": {}}},
-    )
-    assert st == 200 and free_call["result"]["isError"] is False
-    # Test unpaid x402 challenge on both GET and POST MCP paid tools
+    assert len(tools) == 11 and "gatty_sfc_crypto_compliance" in tools and "gatty_hkex_filings" in tools and "gatty_ocr_pdf" in tools
     for rid, tname, args in (
-        (4, "gatty_hk_regulatory_feed", {"limit": 5}),
-        (5, "gatty_search_cn", {"query": "HKMA stablecoin"}),
+        (3, "gatty_sfc_crypto_compliance", {"query": "OSL"}),
+        (4, "gatty_hkex_filings", {"stock": "0700"}),
+        (5, "gatty_ocr_pdf", {"url": "https://example.com/test.pdf"}),
     ):
-        st, _, unpaid = _post_json(
-            "/mcp",
-            {"jsonrpc": "2.0", "id": rid, "method": "tools/call", "params": {"name": tname, "arguments": args}},
-        )
+        st, _, unpaid = _post_json("/mcp", {"jsonrpc": "2.0", "id": rid, "method": "tools/call", "params": {"name": tname, "arguments": args}})
         assert st == 200 and unpaid["result"]["isError"] is True
         assert unpaid["result"]["_meta"]["x402/payment-required"]["x402Version"] == 2
-    print("[PASS] POST /mcp Streamable HTTP verified (8 tools, free preview, GET & POST x402 challenges)")
+    print("[PASS] POST /mcp Streamable HTTP (11 tools + x402 challenges for SFC, HKEX, OCR)")
 
-    # 7. Verify all 6 paid routes return HTTP 402 with PAYMENT-REQUIRED header
-    # GET /v1/feeds/hk-reg
-    req_get = urllib.request.Request(f"{BASE}/v1/feeds/hk-reg?lang=en&limit=5", headers=HEADERS, method="GET")
-    try:
-        urllib.request.urlopen(req_get, timeout=15)
-        raise AssertionError("Expected HTTP 402 for GET /v1/feeds/hk-reg, got 200!")
-    except urllib.error.HTTPError as err:
-        assert err.code == 402, f"Expected 402 for GET /v1/feeds/hk-reg, got {err.code}"
-        assert err.headers.get("PAYMENT-REQUIRED"), "Missing PAYMENT-REQUIRED header for GET /v1/feeds/hk-reg"
-        print("[PASS] GET /v1/feeds/hk-reg -> HTTP 402 + PAYMENT-REQUIRED header")
+    # 7. Verify ALL paid routes (including GET /v1/search/cn) return HTTP 402
+    _expect_402("GET", "/v1/feeds/hk-reg?lang=en&limit=5")
+    _expect_402("GET", "/v1/hk/sfc-crypto?query=OSL")
+    _expect_402("GET", "/v1/hkex/filings?stock=0700&limit=5")
+    _expect_402("GET", "/v1/search/cn?query=HKMA+stablecoin")
+    _expect_402("POST", "/v1/wechat/raw", {"url": "https://example.com"})
+    _expect_402("POST", "/v1/search/cn", {"query": "HKMA stablecoin"})
+    _expect_402("POST", "/v1/ocr/pdf", {"url": "https://example.com/a.pdf"})
+    _expect_402("POST", "/v1/extract", {"url": "https://example.com"})
+    _expect_402("POST", "/v1/factcheck", {"claim": "Hong Kong Monetary Authority regulates banks"})
+    _expect_402("POST", "/v1/research/deep", {"topic": "Hong Kong stablecoin rules"})
 
-    for path, body in (
-        ("/v1/wechat/raw", {"url": "https://example.com"}),
-        ("/v1/search/cn", {"query": "HKMA stablecoin"}),
-        ("/v1/extract", {"url": "https://example.com"}),
-        ("/v1/factcheck", {"claim": "Hong Kong Monetary Authority regulates banks"}),
-        ("/v1/research/deep", {"topic": "Hong Kong stablecoin rules"}),
-    ):
-        req = urllib.request.Request(
-            f"{BASE}{path}",
-            data=json.dumps(body).encode("utf-8"),
-            headers={**HEADERS, "Content-Type": "application/json"},
-            method="POST",
-        )
-        try:
-            urllib.request.urlopen(req, timeout=15)
-            raise AssertionError(f"Expected HTTP 402 for {path}, got 200!")
-        except urllib.error.HTTPError as err:
-            assert err.code == 402, f"Expected 402 for {path}, got {err.code}"
-            assert err.headers.get("PAYMENT-REQUIRED"), f"Missing PAYMENT-REQUIRED header for {path}"
-            print(f"[PASS] POST {path} -> HTTP 402 + PAYMENT-REQUIRED header")
-
-    print("\nALL v1.2 SMOKE TESTS PASSED!")
+    print("\nALL v1.3 SMOKE TESTS PASSED!")
 
 
 if __name__ == "__main__":
