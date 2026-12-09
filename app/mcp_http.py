@@ -34,7 +34,7 @@ def _tool_definitions() -> list[dict[str, Any]]:
             "title": "Preview Health, Live SLA & Free Output Samples",
             "description": (
                 "FREE tool (no USDC required). Returns live GattyAgent network config, "
-                "real-time SLA telemetry, USDC pricing for all 9 paid endpoints ($0.005-$0.50), and exact JSON sample payloads."
+                "real-time SLA telemetry, USDC pricing for all 9 paid endpoints ($0.003-$0.15), and exact JSON sample payloads."
             ),
             "inputSchema": {
                 "type": "object",
@@ -63,7 +63,7 @@ def _tool_definitions() -> list[dict[str, Any]]:
         },
         {
             "name": "gatty_hk_regulatory_feed",
-            "title": "Live Hong Kong Regulatory Feed: HKMA, SFC & HKEX ($0.005 USDC)",
+            "title": f"Live Hong Kong Regulatory Feed: HKMA, SFC & HKEX (${settings.price_hk_reg_usd} USDC)",
             "description": (
                 f"PAID (${settings.price_hk_reg_usd} USDC via x402 on Base Mainnet; 10-min cache, HTTP 422 = $0). "
                 "Live official Hong Kong financial & Asian crypto policy feed: HKMA press releases & banking/stablecoin circulars, "
@@ -83,7 +83,7 @@ def _tool_definitions() -> list[dict[str, Any]]:
         },
         {
             "name": "gatty_sfc_crypto_compliance",
-            "title": "Hong Kong SFC Licensed & Suspicious Crypto Exchanges Check ($0.008 USDC)",
+            "title": f"Hong Kong SFC Licensed & Suspicious Crypto Exchanges Check (${settings.price_sfc_crypto_usd} USDC)",
             "description": (
                 f"PAID (${settings.price_sfc_crypto_usd} USDC via x402 on Base Mainnet; cached, HTTP 422 = $0). "
                 "Query official Hong Kong SFC Virtual Asset Trading Platform (VATP) compliance registries: "
@@ -110,7 +110,7 @@ def _tool_definitions() -> list[dict[str, Any]]:
         },
         {
             "name": "gatty_raw_extract",
-            "title": "WeChat & Chinese Web Anti-Bot Raw Scraper + Optional Image OCR ($0.008 USDC)",
+            "title": f"WeChat & Chinese Web Anti-Bot Raw Scraper + Optional Image OCR (${settings.price_raw_usd} USDC)",
             "description": (
                 f"PAID (${settings.price_raw_usd} USDC via x402 on Base Mainnet; HTTP 422 = $0). "
                 "Ultra-fast (<2s) anti-bot bypass scraper for WeChat Official Account articles (mp.weixin.qq.com), "
@@ -133,7 +133,7 @@ def _tool_definitions() -> list[dict[str, Any]]:
         },
         {
             "name": "gatty_hkex_filings",
-            "title": "HKEXnews Listed Company Filings & Direct PDFs ($0.01 USDC)",
+            "title": f"HKEXnews Listed Company Filings & Direct PDFs (${settings.price_hkex_filings_usd} USDC)",
             "description": (
                 f"PAID (${settings.price_hkex_filings_usd} USDC via x402 on Base Mainnet; 10-min cache, HTTP 422 = $0). "
                 "Official HKEXnews (披露易) Hong Kong listed company filings search across 17,000+ active SEHK securities "
@@ -216,7 +216,7 @@ def _tool_definitions() -> list[dict[str, Any]]:
         },
         {
             "name": "gatty_factcheck",
-            "title": "Bilingual EN/ZH Multi-Source Fact-Checker ($0.10 USDC)",
+            "title": f"Bilingual EN/ZH Multi-Source Fact-Checker (${settings.price_factcheck_usd} USDC)",
             "description": (
                 f"PAID (${settings.price_factcheck_usd} USDC via x402 on Base Mainnet). "
                 "Verifies claims, HKMA/SFC/HKEX/CSRC/PBOC disclosures, Asian crypto rumors, or Greater China corporate news "
@@ -237,7 +237,7 @@ def _tool_definitions() -> list[dict[str, Any]]:
         },
         {
             "name": "gatty_deep_research",
-            "title": "Async Multi-Angle Institutional Deep Research Dossier ($0.50 USDC)",
+            "title": f"Async Multi-Angle Institutional Deep Research Dossier (${settings.price_deep_research_usd} USDC)",
             "description": (
                 f"PAID (${settings.price_deep_research_usd} USDC via x402 on Base Mainnet). "
                 "Launches an autonomous 4-6 angle bilingual EN/ZH institutional research job; returns 202 with job_id and read_token for free polling."
@@ -434,11 +434,11 @@ async def _handle_jsonrpc_message(
                 "capabilities": {"tools": {"listChanged": False}},
                 "serverInfo": {"name": "gatty-agent-mcp", "version": MCP_SERVER_VERSION},
                 "instructions": (
-                    "GattyAgent is the Greater China & Hong Kong financial/crypto compliance and Chinese OCR x402 API ($0.005-$0.50 Base Mainnet USDC): "
-                    "live HKMA/SFC/HKEX feeds ($0.005), SFC licensed & suspicious crypto exchanges check ($0.008), "
-                    "WeChat anti-bot scraping + image OCR ($0.008), HKEXnews listed company filings ($0.01), "
-                    "true bilingual EN+ZH China search ($0.01), pure scanned PDF Vision OCR to Markdown ($0.015), "
-                    "and structured extraction/fact-check/deep research. Call gatty_preview_samples for free first; HTTP 422 = $0 charged."
+                    f"GattyAgent is the Greater China & Hong Kong financial/crypto compliance and Chinese OCR x402 API (${settings.price_hk_reg_usd}-${settings.price_deep_research_usd} Base Mainnet USDC): "
+                    f"live HKMA/SFC/HKEX feeds (${settings.price_hk_reg_usd}), SFC licensed & suspicious crypto exchanges check (${settings.price_sfc_crypto_usd}), "
+                    f"WeChat anti-bot scraping + image OCR (${settings.price_raw_usd}), HKEXnews listed company filings (${settings.price_hkex_filings_usd}), "
+                    f"true bilingual EN+ZH China search (${settings.price_search_cn_usd}), pure scanned PDF Vision OCR to Markdown (${settings.price_ocr_pdf_usd}), "
+                    f"and structured extraction/fact-check/deep research. Call gatty_preview_samples for free first; HTTP 422 = $0 charged."
                 ),
             },
         }

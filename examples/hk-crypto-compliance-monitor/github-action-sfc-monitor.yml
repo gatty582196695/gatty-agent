@@ -1,0 +1,41 @@
+name: HK SFC Crypto Compliance & HKMA Regulatory Monitor
+
+on:
+  schedule:
+    # Twice daily: 09:00 and 18:00 HKT (01:00 and 10:00 UTC)
+    - cron: "0 1,10 * * *"
+  workflow_dispatch:
+
+jobs:
+  monitor-sfc:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/hk-crypto-compliance-monitor
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Restore compliance state cache
+        uses: actions/cache@v4
+        with:
+          path: examples/hk-crypto-compliance-monitor/sfc_compliance_state.json
+          key: sfc-state-${{ github.run_id }}
+          restore-keys: |
+            sfc-state-
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run SFC & HKMA Compliance Patrol ($0.008 USDC)
+        env:
+          EVM_PRIVATE_KEY: ${{ secrets.EVM_PRIVATE_KEY }}
+          FEED_LANG: ${{ vars.FEED_LANG || 'en' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+        run: npm start

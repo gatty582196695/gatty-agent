@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 SAMPLES = {
-    "description": "Free real-schema preview payloads for all 9 GattyAgent x402 endpoints ($0.005-$0.50 Base Mainnet USDC) so AI agents can inspect exact output contracts before paying. Failures return HTTP 422 with $0.00 settled.",
+    "description": "Free real-schema preview payloads for all 9 GattyAgent x402 endpoints ($0.003-$0.15 Base Mainnet USDC) so AI agents can inspect exact output contracts before paying. Failures return HTTP 422 with $0.00 settled.",
     "endpoints": {
         "GET /v1/feeds/hk-reg": {
-            "price_usd": "$0.005",
+            "price_usd": "$0.003",
             "sample_request": {
                 "query_params": "sources=all&lang=en&limit=10&keyword=",
             },
@@ -41,7 +41,7 @@ SAMPLES = {
             },
         },
         "GET /v1/hk/sfc-crypto": {
-            "price_usd": "$0.008",
+            "price_usd": "$0.005",
             "sample_request": {
                 "query_params": "query=OSL&category=all",
             },
@@ -94,7 +94,7 @@ SAMPLES = {
             },
         },
         "GET /v1/hkex/filings": {
-            "price_usd": "$0.01",
+            "price_usd": "$0.005",
             "sample_request": {
                 "query_params": "stock=0700&days=90&limit=10&lang=en",
             },
@@ -206,7 +206,7 @@ SAMPLES = {
             },
         },
         "POST /v1/factcheck": {
-            "price_usd": "$0.10",
+            "price_usd": "$0.05",
             "sample_request": {
                 "claim": "Hong Kong SFC granted new licensed stablecoin issuer approvals in Q4 2026",
                 "lang": "en",
@@ -251,7 +251,7 @@ SAMPLES = {
             },
         },
         "POST /v1/research/deep": {
-            "price_usd": "$0.50",
+            "price_usd": "$0.15",
             "sample_request": {
                 "topic": "Hong Kong Stablecoin Licensing & Institutional Adoption Landscape 2026",
                 "focus": "Licensed applicants, HKMA reserve rules, and cross-border bank pilots",

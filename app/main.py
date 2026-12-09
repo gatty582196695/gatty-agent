@@ -45,7 +45,7 @@ app = FastAPI(
     title="GattyAgent — Hong Kong Crypto/SFC Compliance, HKEX Filings, WeChat Scraper & Scanned PDF OCR x402 API",
     version=SERVICE_VERSION,
     description=(
-        "Pay-per-call x402 v2 intelligence infrastructure ($0.005-$0.50 Base Mainnet USDC) for autonomous AI agents: "
+        "Pay-per-call x402 v2 intelligence infrastructure ($0.003-$0.15 Base Mainnet USDC) for autonomous AI agents: "
         "Hong Kong SFC licensed & suspicious crypto exchange compliance check, HKEXnews listed company filings & PDFs, "
         "live HKMA/SFC/HKEX regulatory feeds, WeChat Official Account (mp.weixin.qq.com) anti-bot scraping + embedded image OCR, "
         "pure scanned Chinese/English PDF Vision OCR to Markdown, true bilingual EN+ZH China search, and fact-checking & deep research. "
@@ -285,7 +285,7 @@ X402_ROUTES: dict[str, RouteConfig] = {
         tags=["hong-kong", "hkma", "sfc", "hkex", "regulatory"],
         icon_url=BAZAAR_ICON_URL,
         description=(
-            "Live Hong Kong regulatory & Asian crypto policy feed ($0.005): official HKMA press releases & banking/stablecoin circulars, "
+            f"Live Hong Kong regulatory & Asian crypto policy feed ({PRICE_HK_REG}): official HKMA press releases & banking/stablecoin circulars, "
             "SFC enforcement & VATP announcements, and HKEX news releases in EN or ZH. 10-min cache, SHA-256 provenance, HTTP 422 = $0."
         ),
         mime_type="application/json",
@@ -330,7 +330,7 @@ X402_ROUTES: dict[str, RouteConfig] = {
         tags=["hong-kong", "sfc", "crypto-compliance", "vatp", "blacklist"],
         icon_url=BAZAAR_ICON_URL,
         description=(
-            "Official Hong Kong SFC Virtual Asset Trading Platform (VATP) crypto compliance & suspicious blacklist check ($0.008): "
+            f"Official Hong Kong SFC Virtual Asset Trading Platform (VATP) crypto compliance & suspicious blacklist check ({PRICE_SFC_CRYPTO}): "
             "licensed crypto exchanges, active applicants, closing-down operators, removed applicants, and official SFC Suspicious VATP alerts. "
             "Supports instant ?query=<exchange> verdict lookup. Cached, SHA-256 provenance, HTTP 422 = $0."
         ),
@@ -425,7 +425,7 @@ X402_ROUTES: dict[str, RouteConfig] = {
         tags=["hkex", "hong-kong", "stocks", "filings", "earnings"],
         icon_url=BAZAAR_ICON_URL,
         description=(
-            "Official HKEXnews (披露易) Hong Kong listed company filings & direct PDF lookup ($0.01) across 17,000+ active SEHK stocks "
+            f"Official HKEXnews (披露易) Hong Kong listed company filings & direct PDF lookup ({PRICE_HKEX}) across 17,000+ active SEHK stocks "
             "(e.g. ?stock=0700 Tencent, ?stock=9988 Alibaba, ?stock=1810 Xiaomi). Returns earnings, buybacks, disclosures & PDF URLs ready for /v1/ocr/pdf. "
             "10-min cache, SHA-256 provenance, HTTP 422 = $0."
         ),
@@ -614,7 +614,7 @@ X402_ROUTES: dict[str, RouteConfig] = {
         tags=["fact-check", "china", "hong-kong", "regulatory", "research"],
         icon_url=BAZAAR_ICON_URL,
         description=(
-            "Multi-source live bilingual (EN/ZH) fact-checking ($0.10) for Hong Kong / Greater China regulatory announcements "
+            f"Multi-source live bilingual (EN/ZH) fact-checking ({PRICE_FACTCHECK}) for Hong Kong / Greater China regulatory announcements "
             "(HKMA, SFC, HKEX, CSRC, PBOC), Asian crypto policy, corporate news, and financial claims. "
             "Returns strict verified/conflicting/unverifiable verdict, confidence score, timeline, and cited source URLs."
         ),
@@ -663,7 +663,7 @@ X402_ROUTES: dict[str, RouteConfig] = {
         tags=["deep-research", "china", "hong-kong", "finance", "bilingual"],
         icon_url=BAZAAR_ICON_URL,
         description=(
-            "Async multi-angle bilingual institutional deep research dossier ($0.50): 4-6 parallel investigative angles, "
+            f"Async multi-angle bilingual institutional deep research dossier ({PRICE_DEEP}): 4-6 parallel investigative angles, "
             "live bilingual search, full-text WeChat/PDF/web reading, cross-source synthesis. "
             "Returns 202 Accepted with job_id and free poll_url; completes in 45-180 seconds."
         ),
@@ -930,7 +930,7 @@ def well_known_x402() -> dict[str, Any]:
                 "typical_latency_seconds": "0.1-1",
                 "cache_ttl_seconds": settings.cache_ttl_seconds,
                 "zero_charge_on_422": True,
-                "when_to_use": "Cheapest ($0.005) cron feed: live official HKMA press releases & banking/stablecoin circulars, SFC enforcement/VATP notices, and HKEX news releases.",
+                "when_to_use": f"Cheapest ({PRICE_HK_REG}) cron feed: live official HKMA press releases & banking/stablecoin circulars, SFC enforcement/VATP notices, and HKEX news releases.",
             },
             {
                 "method": "GET",
@@ -941,7 +941,7 @@ def well_known_x402() -> dict[str, Any]:
                 "typical_latency_seconds": "0.1-1.5",
                 "cache_ttl_seconds": settings.cache_ttl_seconds,
                 "zero_charge_on_422": True,
-                "when_to_use": "Unique HK crypto compliance check ($0.008): verify whether any exchange/domain is SFC licensed, an active applicant, closing down, removed, or on the official Suspicious VATP blacklist.",
+                "when_to_use": f"Unique HK crypto compliance check ({PRICE_SFC_CRYPTO}): verify whether any exchange/domain is SFC licensed, an active applicant, closing down, removed, or on the official Suspicious VATP blacklist.",
             },
             {
                 "method": "POST",
@@ -952,7 +952,7 @@ def well_known_x402() -> dict[str, Any]:
                 "typical_latency_seconds": "0.5-2",
                 "cache_ttl_seconds": settings.cache_ttl_seconds,
                 "zero_charge_on_422": True,
-                "when_to_use": "Anti-bot raw scraper ($0.008) for mp.weixin.qq.com, China/HK web, and PDFs; pass ocr_images=true to also Vision-OCR embedded WeChat charts/screenshots.",
+                "when_to_use": f"Anti-bot raw scraper ({PRICE_RAW}) for mp.weixin.qq.com, China/HK web, and PDFs; pass ocr_images=true to also Vision-OCR embedded WeChat charts/screenshots.",
             },
             {
                 "method": "GET",
@@ -963,7 +963,7 @@ def well_known_x402() -> dict[str, Any]:
                 "typical_latency_seconds": "0.3-1.5",
                 "cache_ttl_seconds": settings.cache_ttl_seconds,
                 "zero_charge_on_422": True,
-                "when_to_use": "Official HKEXnews (披露易) listed company filings lookup ($0.01) across 17,000+ Hong Kong stocks (e.g. ?stock=0700 Tencent, ?stock=9988 Alibaba) returning direct filing PDF URLs.",
+                "when_to_use": f"Official HKEXnews (披露易) listed company filings lookup ({PRICE_HKEX}) across 17,000+ Hong Kong stocks (e.g. ?stock=0700 Tencent, ?stock=9988 Alibaba) returning direct filing PDF URLs.",
             },
             {
                 "method": "POST",
@@ -1028,7 +1028,7 @@ def well_known_agent_card() -> dict[str, Any]:
     return {
         "name": settings.service_name,
         "description": (
-            "Greater China & Hong Kong financial/crypto compliance and Chinese OCR x402 agent ($0.005-$0.50 Base Mainnet USDC): "
+            f"Greater China & Hong Kong financial/crypto compliance and Chinese OCR x402 agent ({PRICE_HK_REG}-{PRICE_DEEP} Base Mainnet USDC): "
             "SFC licensed & suspicious crypto exchange check, HKEXnews listed company filings, HKMA/SFC/HKEX live feeds, "
             "WeChat anti-bot scraping + image OCR, pure scanned PDF Vision OCR, and bilingual EN+ZH search/fact-check/deep research. "
             "SHA-256 provenance; HTTP 422 = $0 charged."
@@ -1070,7 +1070,7 @@ def well_known_agent_card() -> dict[str, Any]:
         "skills": [
             {
                 "id": "hk-regulatory-feed",
-                "name": "Hong Kong Regulatory & Crypto Policy Live Feed ($0.005 USDC)",
+                "name": f"Hong Kong Regulatory & Crypto Policy Live Feed ({PRICE_HK_REG} USDC)",
                 "description": "Live structured RSS/JSON feed across HKMA press & circulars, SFC notices, and HKEX releases (EN/ZH).",
                 "tags": ["hkma", "sfc", "hkex", "hong-kong-regulatory", "asian-crypto-policy", "x402"],
                 "examples": ["Fetch the latest 20 HKMA circulars, SFC notices, and HKEX releases filtered by 'stablecoin'"],
@@ -1081,7 +1081,7 @@ def well_known_agent_card() -> dict[str, Any]:
             },
             {
                 "id": "hk-sfc-crypto-compliance",
-                "name": "Hong Kong SFC Licensed & Suspicious Crypto Exchanges Check ($0.008 USDC)",
+                "name": f"Hong Kong SFC Licensed & Suspicious Crypto Exchanges Check ({PRICE_SFC_CRYPTO} USDC)",
                 "description": "Official SFC VATP licensed list, applicants, closing-down operators, and Suspicious Virtual Asset Trading Platforms blacklist with instant verdict lookup.",
                 "tags": ["sfc", "vatp", "crypto-compliance", "blacklist", "hong-kong", "x402"],
                 "examples": ["Check whether 'OSL' or 'Hyperliquid' is licensed or flagged suspicious by Hong Kong SFC"],
@@ -1092,7 +1092,7 @@ def well_known_agent_card() -> dict[str, Any]:
             },
             {
                 "id": "wechat-raw-extract",
-                "name": "WeChat & Chinese Web Anti-Bot Raw Scraper + Image OCR ($0.008 USDC)",
+                "name": f"WeChat & Chinese Web Anti-Bot Raw Scraper + Image OCR ({PRICE_RAW} USDC)",
                 "description": "Anti-bot bypass text/metadata extraction for mp.weixin.qq.com & CN/HK web; optional ocr_images=true for embedded WeChat charts/screenshots.",
                 "tags": ["wechat", "wechat-scraper", "mp.weixin.qq.com", "anti-bot-bypass", "image-ocr", "x402"],
                 "examples": ["Extract clean text and Vision-OCR embedded charts from https://mp.weixin.qq.com/s/example"],
@@ -1103,7 +1103,7 @@ def well_known_agent_card() -> dict[str, Any]:
             },
             {
                 "id": "hkex-filings",
-                "name": "HKEXnews Listed Company Filings & Direct PDFs ($0.01 USDC)",
+                "name": f"HKEXnews Listed Company Filings & Direct PDFs ({PRICE_HKEX} USDC)",
                 "description": "Official HKEXnews (披露易) filing lookup across 17,000+ active Hong Kong stocks returning earnings, buybacks, and direct PDF URLs.",
                 "tags": ["hkex", "hkexnews", "hong-kong-stocks", "filings", "earnings", "x402"],
                 "examples": ["Fetch Tencent (0700.HK) latest 90-day HKEXnews filings and earnings PDF links"],
@@ -1147,7 +1147,7 @@ def well_known_agent_card() -> dict[str, Any]:
             },
             {
                 "id": "bilingual-factcheck",
-                "name": "Bilingual EN/ZH Multi-Source Fact-Check ($0.10 USDC)",
+                "name": f"Bilingual EN/ZH Multi-Source Fact-Check ({PRICE_FACTCHECK} USDC)",
                 "description": "Verifies regulatory, corporate, or Asian crypto claims across live English & Chinese sources with strict verdict & cited URLs.",
                 "tags": ["fact-check", "bilingual", "regulatory", "greater-china", "hong-kong"],
                 "examples": ["Verify whether HKMA updated stablecoin reserve attestation rules for licensed issuers"],
@@ -1158,7 +1158,7 @@ def well_known_agent_card() -> dict[str, Any]:
             },
             {
                 "id": "bilingual-deep-research",
-                "name": "Async Multi-Angle Institutional Deep Research ($0.50 USDC)",
+                "name": f"Async Multi-Angle Institutional Deep Research ({PRICE_DEEP} USDC)",
                 "description": "Runs a 4-6 angle bilingual EN/ZH investigation; returns 202 with free poll_url delivering timeline, metrics & contradictions.",
                 "tags": ["deep-research", "dossier", "bilingual", "finance", "policy", "async"],
                 "examples": ["Produce an institutional dossier on Hong Kong fiat-referenced stablecoin licensing"],
@@ -1176,13 +1176,13 @@ def llms_txt() -> str:
     base = settings.public_base_url
     return f"""# GattyAgent v{SERVICE_VERSION} — Hong Kong Crypto Compliance, HKEX Filings, WeChat Scraper & Scanned PDF OCR x402 API
 
-> Specialized pay-per-call x402 v2 infrastructure ($0.005-$0.50 Base Mainnet USDC) for autonomous AI agents:
-> - Official Hong Kong SFC licensed & suspicious crypto exchange compliance check ($0.008)
-> - Official HKEXnews (披露易) listed company filings & direct PDF links across 17,000+ HK stocks ($0.01)
-> - Live HKMA press/circulars + SFC + HKEX regulatory feed ($0.005)
-> - WeChat Official Account (`mp.weixin.qq.com`) anti-bot scraper + optional embedded image OCR ($0.008)
-> - Pure scanned Chinese/English/table PDF Vision OCR to Markdown ($0.015)
-> - True bilingual EN+ZH China/HK live search ($0.01), structured extraction ($0.03), fact-check ($0.10), deep research ($0.50)
+> Specialized pay-per-call x402 v2 infrastructure ({PRICE_HK_REG}-{PRICE_DEEP} Base Mainnet USDC) for autonomous AI agents:
+> - Official Hong Kong SFC licensed & suspicious crypto exchange compliance check ({PRICE_SFC_CRYPTO})
+> - Official HKEXnews (披露易) listed company filings & direct PDF links across 17,000+ HK stocks ({PRICE_HKEX})
+> - Live HKMA press/circulars + SFC + HKEX regulatory feed ({PRICE_HK_REG})
+> - WeChat Official Account (`mp.weixin.qq.com`) anti-bot scraper + optional embedded image OCR ({PRICE_RAW})
+> - Pure scanned Chinese/English/table PDF Vision OCR to Markdown ({PRICE_OCR_PDF})
+> - True bilingual EN+ZH China/HK live search ({PRICE_SEARCH_CN}), structured extraction ({PRICE_EXTRACT}), fact-check ({PRICE_FACTCHECK}), deep research ({PRICE_DEEP})
 
 No API keys, no signup, no subscriptions. Pay per call in USDC via standard HTTP 402 (x402 v2).
 **Risk-Free Guarantee**: Failures return `HTTP 422` and NEVER settle payment (`0 USDC` charged). All data responses carry `fetched_at_utc` + `content_sha256` provenance.
@@ -1257,7 +1257,7 @@ def hk_reg_feed_endpoint(
     limit: int = Query(default=20, ge=1, le=50, description="Maximum number of announcements (1-50)"),
     keyword: str = Query(default="", max_length=100, description="Optional case-insensitive filter"),
 ) -> dict[str, Any]:
-    """$0.005 USDC — Live Hong Kong regulatory feed (HKMA press & circulars, SFC, HKEX) in EN/ZH with 10-min cache (422 = zero charge)."""
+    """$0.003 USDC — Live Hong Kong regulatory feed (HKMA press & circulars, SFC, HKEX) in EN/ZH with 10-min cache (422 = zero charge)."""
     t0 = time.time()
     meta = extract_request_meta(request)
     psummary = f"sources={sources}, lang={lang}, limit={limit}" + (f", kw={keyword}" if keyword else "")
@@ -1292,7 +1292,7 @@ def sfc_crypto_endpoint(
         description="Registry category when query is empty",
     ),
 ) -> dict[str, Any]:
-    """$0.008 USDC — Official Hong Kong SFC Virtual Asset Trading Platform (VATP) compliance & suspicious blacklist check (422 = zero charge)."""
+    """$0.005 USDC — Official Hong Kong SFC Virtual Asset Trading Platform (VATP) compliance & suspicious blacklist check (422 = zero charge)."""
     t0 = time.time()
     meta = extract_request_meta(request)
     psummary = f"query={query or '(list)'}, category={category}"
@@ -1355,7 +1355,7 @@ def hkex_filings_endpoint(
     keyword: str = Query(default="", max_length=100, description="Optional title filter (e.g. results, annual, interim, buy-back)"),
     lang: Literal["en", "zh"] = Query(default="en", description="Filing language ('en' or 'zh')"),
 ) -> dict[str, Any]:
-    """$0.01 USDC — Official HKEXnews (披露易) Hong Kong listed company filings & direct PDF links (10-min cache, 422 = zero charge)."""
+    """$0.005 USDC — Official HKEXnews (披露易) Hong Kong listed company filings & direct PDF links (10-min cache, 422 = zero charge)."""
     t0 = time.time()
     meta = extract_request_meta(request)
     psummary = f"stock={stock}, days={days}, lang={lang}" + (f", kw={keyword}" if keyword else "")
@@ -1480,7 +1480,7 @@ def extract_endpoint(req: ExtractRequest, request: Request) -> dict[str, Any]:
 
 @app.post("/v1/factcheck", tags=["Paid x402 Endpoints"])
 def factcheck_endpoint(req: FactCheckRequest, request: Request) -> dict[str, Any]:
-    """$0.10 USDC — Multi-source bilingual fact-checking with strict verdict and cited URLs."""
+    """$0.05 USDC — Multi-source bilingual fact-checking with strict verdict and cited URLs."""
     t0 = time.time()
     meta = extract_request_meta(request)
     psummary = f"claim={req.claim[:110]}, lang={req.lang}"
@@ -1508,7 +1508,7 @@ def factcheck_endpoint(req: FactCheckRequest, request: Request) -> dict[str, Any
     tags=["Paid x402 Endpoints"],
 )
 def deep_research_endpoint(req: DeepResearchRequest, request: Request):
-    """$0.50 USDC — Launch async multi-angle deep research dossier; poll /v1/jobs/{job_id} for free."""
+    """$0.15 USDC — Launch async multi-angle deep research dossier; poll /v1/jobs/{job_id} for free."""
     t0 = time.time()
     meta = extract_request_meta(request)
     psummary = f"topic={req.topic[:110]}, lang={req.lang}"

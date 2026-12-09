@@ -1,0 +1,17 @@
+{
+  "name": "hkex-filings-watcher",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Autonomous Hong Kong stock (HKEXnews) filings & earnings PDF OCR watcher powered by GattyAgent x402 Base USDC API.",
+  "scripts": {
+    "start": "node watcher.mjs",
+    "dry-run": "node watcher.mjs --dry-run"
+  },
+  "dependencies": {
+    "@x402/evm": "^2.33.0",
+    "@x402/fetch": "^2.33.0",
+    "dotenv": "^16.4.7",
+    "viem": "^2.21.0"
+  }
+}

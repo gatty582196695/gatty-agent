@@ -1,0 +1,5 @@
+x402>=2.30.0
+httpx>=0.28.0
+eth-account>=0.13.0
+# Optional for LangChain agents:
+# langchain-core>=0.3.0

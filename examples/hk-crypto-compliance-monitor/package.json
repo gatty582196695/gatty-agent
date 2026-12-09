@@ -1,0 +1,17 @@
+{
+  "name": "hk-crypto-compliance-monitor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Automated Hong Kong SFC virtual asset license/blacklist & HKMA stablecoin regulatory monitor + Python/LangChain x402 toolkit powered by GattyAgent.",
+  "scripts": {
+    "start": "node monitor.mjs",
+    "dry-run": "node monitor.mjs --dry-run"
+  },
+  "dependencies": {
+    "@x402/evm": "^2.33.0",
+    "@x402/fetch": "^2.33.0",
+    "dotenv": "^16.4.7",
+    "viem": "^2.21.0"
+  }
+}

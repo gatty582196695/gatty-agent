@@ -1,0 +1,45 @@
+name: HKEX Filings & Earnings PDF Watcher
+
+on:
+  schedule:
+    # Every 2 hours during Hong Kong trading days (Mon-Fri, 08:00-22:00 HKT = 00:00-14:00 UTC)
+    - cron: "0 0,2,4,6,8,10,12,14 * * 1-5"
+  workflow_dispatch:
+
+jobs:
+  watch-hkex:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/hkex-filings-watcher
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Restore seen filings cache
+        uses: actions/cache@v4
+        with:
+          path: examples/hkex-filings-watcher/seen_filings.json
+          key: hkex-seen-${{ github.run_id }}
+          restore-keys: |
+            hkex-seen-
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run HKEX Filings Watcher
+        env:
+          EVM_PRIVATE_KEY: ${{ secrets.EVM_PRIVATE_KEY }}
+          WATCHLIST_STOCKS: ${{ vars.WATCHLIST_STOCKS || '0700,9988,1810,3690' }}
+          LOOKBACK_DAYS: "3"
+          FILING_LANG: ${{ vars.FILING_LANG || 'en' }}
+          AUTO_OCR_PDF: "true"
+          MAX_OCR_PER_RUN: "2"
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+        run: npm start

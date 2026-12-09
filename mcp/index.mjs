@@ -40,7 +40,7 @@ const server = new McpServer({
 
 server.tool(
   "gatty_preview_samples",
-  "FREE tool. Check GattyAgent live x402 health, live SLA telemetry, network, pricing ($0.005-$0.50), and sample JSON outputs before making any paid USDC call.",
+  "FREE tool. Check GattyAgent live x402 health, live SLA telemetry, network, pricing ($0.003-$0.15), and sample JSON outputs before making any paid USDC call.",
   {},
   async () => {
     const [healthRes, samplesRes] = await Promise.all([
@@ -62,7 +62,7 @@ server.tool(
 
 server.tool(
   "gatty_hk_regulatory_feed",
-  "PAID ($0.005 USDC via x402; 10-min cache, HTTP 422 = $0). Live Hong Kong regulatory & Asian crypto policy feed: official HKMA press releases & banking/stablecoin circulars, SFC enforcement/VATP notices, and HKEX news releases in EN or ZH.",
+  "PAID ($0.003 USDC via x402; 10-min cache, HTTP 422 = $0). Live Hong Kong regulatory & Asian crypto policy feed: official HKMA press releases & banking/stablecoin circulars, SFC enforcement/VATP notices, and HKEX news releases in EN or ZH.",
   {
     sources: z.string().default("all").describe("all or comma-separated: hkma, hkma_circulars, sfc, hkex"),
     lang: z.enum(["en", "zh"]).default("en").describe("Feed language"),
@@ -92,7 +92,7 @@ server.tool(
 
 server.tool(
   "gatty_sfc_crypto_compliance",
-  "PAID ($0.008 USDC via x402; cached, HTTP 422 = $0). Query official Hong Kong SFC Virtual Asset Trading Platform (VATP) registries: licensed crypto exchanges, applicants, closing-down list & Suspicious VATP blacklist.",
+  "PAID ($0.005 USDC via x402; cached, HTTP 422 = $0). Query official Hong Kong SFC Virtual Asset Trading Platform (VATP) registries: licensed crypto exchanges, applicants, closing-down list & Suspicious VATP blacklist.",
   {
     query: z.string().default("").describe("Optional exchange/company/domain lookup (e.g. OSL, HashKey, Hyperliquid, BTCC)"),
     category: z.enum(["all", "licensed", "applicants", "closing_down", "removed", "suspicious"]).default("all"),
@@ -133,7 +133,7 @@ server.tool(
 
 server.tool(
   "gatty_hkex_filings",
-  "PAID ($0.01 USDC via x402; 10-min cache, HTTP 422 = $0). Official HKEXnews listed company filings lookup across 17,000+ Hong Kong stocks (e.g. 0700 Tencent, 9988 Alibaba) returning earnings, buybacks & direct PDF URLs.",
+  "PAID ($0.005 USDC via x402; 10-min cache, HTTP 422 = $0). Official HKEXnews listed company filings lookup across 17,000+ Hong Kong stocks (e.g. 0700 Tencent, 9988 Alibaba) returning earnings, buybacks & direct PDF URLs.",
   {
     stock: z.string().min(1).describe("HKEX stock code (0700, 9988, 00700.HK) or English company name (TENCENT)"),
     days: z.number().int().min(1).max(365).default(90),
@@ -225,7 +225,7 @@ server.tool(
 
 server.tool(
   "gatty_factcheck",
-  "PAID ($0.10 USDC via x402). Verify claims, HKMA/SFC/HKEX/CSRC/PBOC regulatory news, or breaking Greater China / global events across live bilingual EN/ZH sources. Returns strict verified/conflicting/unverifiable verdict, confidence score, timeline, and source URLs.",
+  "PAID ($0.05 USDC via x402). Verify claims, HKMA/SFC/HKEX/CSRC/PBOC regulatory news, or breaking Greater China / global events across live bilingual EN/ZH sources. Returns strict verified/conflicting/unverifiable verdict, confidence score, timeline, and source URLs.",
   {
     claim: z.string().min(6).describe("Claim or headline to verify"),
     context: z.string().default("").describe("Optional entity/context hint"),
@@ -251,7 +251,7 @@ server.tool(
 
 server.tool(
   "gatty_deep_research",
-  "PAID ($0.50 USDC via x402). Run an autonomous 4-6 angle bilingual institutional deep research dossier across English and Chinese sources (WeChat, PDFs, regulatory filings, news). Automatically polls the async job until complete (45-180s).",
+  "PAID ($0.15 USDC via x402). Run an autonomous 4-6 angle bilingual institutional deep research dossier across English and Chinese sources (WeChat, PDFs, regulatory filings, news). Automatically polls the async job until complete (45-180s).",
   {
     topic: z.string().min(6).describe("Research topic"),
     focus: z.string().default("").describe("Optional sub-questions or focus angles"),
