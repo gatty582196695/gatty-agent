@@ -37,23 +37,36 @@ class _RateLimiter:
 
 _limiter = _RateLimiter(settings.llm_max_rpm)
 _key_lock = threading.Lock()
-_key_cursor = 0
+_backup_cursor = 0
 _key_cooldown: dict[str, float] = {}
 
 
 def _ordered_keys() -> list[str]:
-    global _key_cursor
+    """Primary-first priority ordering: always try keys[0] first when healthy;
+    only fall back to round-robin backup keys (keys[1:]) if primary is rate-limited or cooling down.
+    """
+    global _backup_cursor
     keys = settings.llm_api_keys
     if not keys:
         return []
+    primary = keys[0]
+    backups = keys[1:]
     with _key_lock:
-        start = _key_cursor % len(keys)
-        _key_cursor += 1
-        ordered = keys[start:] + keys[:start]
+        if backups:
+            start = _backup_cursor % len(backups)
+            _backup_cursor += 1
+            ordered_backups = backups[start:] + backups[:start]
+        else:
+            ordered_backups = []
+        ordered = [primary] + ordered_backups
         now = time.time()
         return [k for k in ordered if now >= _key_cooldown.get(k, 0)] + [
             k for k in ordered if now < _key_cooldown.get(k, 0)
         ]
+
+
+def _mask_key(key: str) -> str:
+    return f"****{key[-4:]}" if len(key) >= 4 else "****"
 
 
 def _mark_down(key: str, seconds: float = 30.0) -> None:
@@ -134,15 +147,16 @@ def chat_text(
             last_err = exc
             err_s = str(exc)
             err_low = err_s.lower()
+            tag = f"[{_mask_key(key)}] {err_s}"
             if "402" in err_s or "insufficient" in err_low or "balance" in err_low or "quota" in err_low:
                 _mark_down(key, 600.0)
-                alerts.notify_upstream_issue("llm", severity="quota_exhausted", detail=err_s)
+                alerts.notify_upstream_issue("llm", severity="quota_exhausted", detail=tag)
             elif "429" in err_s or "rate" in err_low:
                 _mark_down(key, 45.0)
-                alerts.notify_upstream_issue("llm", severity="rate_limited", detail=err_s)
+                alerts.notify_upstream_issue("llm", severity="rate_limited", detail=tag)
             elif "401" in err_s or "403" in err_s:
                 _mark_down(key, 600.0)
-                alerts.notify_upstream_issue("llm", severity="auth_error", detail=err_s)
+                alerts.notify_upstream_issue("llm", severity="auth_error", detail=tag)
             elif "Empty content" not in err_s:
                 _mark_down(key, 15.0)
             continue
