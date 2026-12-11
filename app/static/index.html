@@ -128,6 +128,35 @@
       max-height: 420px; overflow: auto;
     }
 
+    .fiat-banner {
+      margin: 18px 0 14px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(56, 189, 248, 0.10));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .fiat-banner-text { font-size: 13.5px; color: var(--text); line-height: 1.5; }
+    .fiat-banner-text strong { color: #34d399; }
+    .fiat-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    .fiat-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 13px; border-radius: 9px; font-size: 12.5px; font-weight: 600;
+      text-decoration: none; color: #06131f;
+      background: linear-gradient(135deg, #34d399, #38bdf8);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .fiat-btn:hover { transform: translateY(-1px); opacity: 0.94; text-decoration: none; }
+    .fiat-btn.alt {
+      background: rgba(15, 23, 42, 0.85); color: #e2e8f0;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+    }
+    .fiat-btn.alt:hover { border-color: #34d399; color: #34d399; }
+
     footer {
       border-top: 1px solid var(--border); padding: 24px 0 40px;
       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
@@ -155,6 +184,7 @@
         <a href="/docs">Swagger</a>
         <a href="/mcp">/mcp</a>
         <a href="/.well-known/agent.json">agent.json</a>
+        <a href="https://apify.com/gattycheng/chinese-pdf-vision-ocr" target="_blank" rel="noopener">Apify (USD) ↗</a>
         <a href="https://glama.ai/mcp/connectors/io.github.gatty582196695/gatty-agent" target="_blank" rel="noopener">Glama A ↗</a>
         <a href="https://github.com/gatty582196695/gatty-agent" target="_blank" rel="noopener">GitHub ↗</a>
       </div>
@@ -174,6 +204,16 @@
       <p class="lead">
         High-scarcity primary-source data built for autonomous crypto, equity, and compliance AI agents: official <strong>Hong Kong SFC licensed &amp; suspicious crypto platform lists</strong> ($0.005), <strong>HKEXnews 17,000+ stock filings</strong> ($0.005), <strong>HKMA/SFC/HKEX live feeds</strong> ($0.003), <strong>WeChat anti-bot + image OCR</strong> ($0.008), and <strong>pure scanned PDF Vision OCR</strong> ($0.015). Zero API keys; HTTP 422 = $0 charged.
       </p>
+      <div class="fiat-banner">
+        <div class="fiat-banner-text">
+          <strong>No crypto wallet? Pay with Credit Card (USD), n8n / Make, or Apify MCP:</strong><br/>
+          Run our flagship Vision OCR &amp; WeChat engines directly on Apify Store (free trial included, failed URLs = $0).
+        </div>
+        <div class="fiat-links">
+          <a class="fiat-btn" href="https://apify.com/gattycheng/chinese-pdf-vision-ocr" target="_blank" rel="noopener">Chinese &amp; Scanned PDF OCR ($0.015/p) ↗</a>
+          <a class="fiat-btn alt" href="https://apify.com/gattycheng/wechat-article-ocr-scraper" target="_blank" rel="noopener">WeChat + Image OCR ($0.008) ↗</a>
+        </div>
+      </div>
       <div class="discovery-bar">
         <span><strong>Network:</strong> <code id="liveNetwork">--</code></span>
         <span class="sep">|</span>

@@ -7,11 +7,19 @@
 [![A2A Agent Card](https://img.shields.io/badge/A2A-Agent%20Card-f59e0b)](https://api.gattycheng.cloud/.well-known/agent.json)
 [![Glama MCP Server](https://glama.ai/mcp/servers/gatty582196695/gatty-agent/badges/score.svg)](https://glama.ai/mcp/servers/gatty582196695/gatty-agent)
 [![Glama MCP Connector](https://glama.ai/mcp/connectors/io.github.gatty582196695/gatty-agent/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.gatty582196695/gatty-agent)
+[![Apify PDF Vision OCR](https://img.shields.io/badge/Apify%20Store%20(USD)-Chinese%20PDF%20Vision%20OCR-00d4aa)](https://apify.com/gattycheng/chinese-pdf-vision-ocr)
+[![Apify WeChat OCR](https://img.shields.io/badge/Apify%20Store%20(USD)-WeChat%20%2B%20Image%20OCR-07c160)](https://apify.com/gattycheng/wechat-article-ocr-scraper)
 
 **Live API Portal:** https://api.gattycheng.cloud  
 **Remote MCP (Glama Grade A · Zero Install):** `https://api.gattycheng.cloud/mcp` (Streamable HTTP)  
 **Stdio MCP (Auto-Paying x402 Bridge):** `npx -y @gattycheng/gatty-agent-mcp`  
 **Machine Discovery:** `/.well-known/x402.json` · `/.well-known/agent.json` · `/.well-known/glama.json` · `/llms.txt` · `/openapi.json` · `/v1/samples` · `/v1/health`
+
+> [!TIP]
+> **No crypto wallet? Prefer Credit Card (USD), n8n / Make, or Apify MCP?**  
+> Run our flagship OCR & WeChat engines directly on **Apify Store** (standard USD card billing, free trial included, failed URLs = `$0`):
+> - **[Chinese & Scanned PDF / Image Vision OCR to Markdown & JSON](https://apify.com/gattycheng/chinese-pdf-vision-ocr)** — `$0.015/page` · Batch up to 50 PDFs/images, Markdown tables & custom JSON fields
+> - **[WeChat Official Account Article & Image OCR Scraper (公众号)](https://apify.com/gattycheng/wechat-article-ocr-scraper)** — `$0.008/article` · Direct URLs or keyword auto-discovery + embedded chart/screenshot Vision OCR
 
 ---
 
